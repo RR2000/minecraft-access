@@ -4,6 +4,7 @@
 import { chromium } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const BASE = 'http://localhost:8000';
 const urls = JSON.parse(fs.readFileSync(new URL('./urls.json', import.meta.url)));
@@ -26,7 +27,7 @@ async function check(page, path, tag) {
     h1: document.querySelectorAll('h1').length,
   }));
   const file = `${tag}-${path.replace(/[^a-z0-9]+/gi, '_').slice(0, 40) || 'home'}.png`;
-  await page.screenshot({ path: new URL(file, out), fullPage: true });
+  await page.screenshot({ path: fileURLToPath(new URL(file, out)), fullPage: true });
   const problems = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
   if (layout.overflow > 1) problems.push(`horizontal scroll of ${layout.overflow}px`);
   if (layout.h1 !== 1) problems.push(`${layout.h1} h1 elements`);
