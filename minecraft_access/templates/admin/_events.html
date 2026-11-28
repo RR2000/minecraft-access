@@ -1,0 +1,13 @@
+<table class="table">
+  <thead><tr><th scope="col">{{ t('a_when') }}</th><th scope="col">{{ t('a_event') }}</th><th scope="col">{{ t('a_name') }}</th><th scope="col">{{ t('a_who') }}</th><th scope="col">{{ t('a_details') }}</th></tr></thead>
+  <tbody>
+  {% for e in events %}
+    <tr><td data-label="{{ t('a_when') }}">{{ when(e.at) }}</td><td data-label="{{ t('a_event') }}">{{ e.kind | replace('_', ' ') }}</td>
+      <td data-label="{{ t('a_name') }}">{% if e.name %}<a href="{{ url_for('admin.log_page', name=e.name) }}">{{ e.name }}</a>{% else %}—{% endif %}</td>
+      <td data-label="{{ t('a_who') }}">{% if e.person_id %}<a href="{{ url_for('admin.person', pid=e.person_id) }}">{{ e.person_name or ('#%d' % e.person_id) }}</a>{% else %}—{% endif %}</td>
+      <td data-label="{{ t('a_details') }}" class="small">{% for k, v in (e.details or {}).items() %}{{ k }}={{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
+  {% else %}
+    <tr><td colspan="5">{{ t('a_nothing') }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>

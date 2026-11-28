@@ -1,0 +1,33 @@
+{% extends "admin/_layout.html" %}
+{% block heading %}{{ tx('a_nav')['worlds'] }}{% endblock %}
+{% block body %}
+<p>{{ t('a_worlds_lead') }}
+  {% if st.updated_at %}{{ t('a_worlds_state', when=when(st.updated_at)) if st.fresh else t('a_worlds_stale', when=when(st.updated_at)) }}{% else %}{{ t('a_worlds_never') }}{% endif %}</p>
+<ul class="worlds">
+{% for w in st.worlds %}
+  <li class="world" data-state="{{ w.status }}">
+    <div class="world-head"><h2 class="h3">{{ w.title }}</h2>
+      <span class="pill"><span class="dot" aria-hidden="true"></span>{{ tx('world_state')[w.status] }}</span></div>
+    <p class="muted small"><code>{{ w.name }}</code>{% if w.version %} · {{ w.version }}{% endif %} · {{ t('a_players', n=w.players) }}</p>
+    <div class="actions">
+    {% for action in ('wake', 'sleep', 'backup') %}
+      <form method="post" action="{{ url_for('admin.world_action', world=w.name, action=action) }}" class="inline-actions"{% if action == 'sleep' and w.players %} data-confirm="{{ t('a_sleep_confirm', n=w.players, world=w.title) }}"{% endif %}>
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small" type="submit">{{ t('a_' + action) }}<span class="visually-hidden"> {{ w.title }}</span></button></form>
+    {% endfor %}
+    </div>
+  </li>
+{% endfor %}
+</ul>
+<h2>{{ t('a_latest_commands') }}</h2>
+<table class="table">
+  <thead><tr><th scope="col">{{ t('a_command') }}</th><th scope="col">{{ t('a_world') }}</th><th scope="col">{{ t('a_status') }}</th><th scope="col">{{ t('a_result') }}</th><th scope="col">{{ t('a_when') }}</th></tr></thead>
+  <tbody>
+  {% for c in recent %}
+    <tr><td data-label="{{ t('a_command') }}">{{ t('a_' + c.kind) }}</td><td data-label="{{ t('a_world') }}">{{ c.args.world }}</td><td data-label="{{ t('a_status') }}">{{ c.status }}</td>
+      <td data-label="{{ t('a_result') }}">{{ c.result or '—' }}</td><td data-label="{{ t('a_when') }}">{{ when(c.created_at) }}</td></tr>
+  {% else %}
+    <tr><td colspan="5">{{ t('a_nothing') }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

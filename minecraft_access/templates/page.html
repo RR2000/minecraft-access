@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ t(kind + '_h') }} · {{ t('site_long') }}{% endblock %}
+{% block main %}
+<h1>{{ t(kind + '_h') }}</h1>
+{% if kind == 'faq' %}
+  <div class="faq">{% for q, a in tx('faq') %}<details><summary>{{ q }}</summary><p>{{ a | safe }}</p></details>{% endfor %}</div>
+{% else %}
+  <ul class="bullets">{% for x in tx(kind) %}<li>{{ x | safe }}</li>{% endfor %}</ul>
+{% endif %}
+<p><a href="{{ url_for('web.home') }}">{{ t('back_home') }}</a></p>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="hero">
+  <h1>{{ t('home_title') }}</h1>
+  <p class="lead">{{ t('home_lead') }}</p>
+  <div class="card address">
+    <div class="row"><span class="label">{{ t('address') }}</span>
+      <span class="value"><code id="addr">{{ address }}</code>
+      <button type="button" class="btn small copy" data-copy="addr" data-done="{{ t('copied') }}">{{ t('copy') }}</button></span></div>
+    <p class="hint">{{ t('address_hint') }}</p>
+    <div class="row"><span class="label">{{ t('version') }}</span>
+      <span class="value"><strong>{{ st.version or '—' }}</strong> <span class="muted">{{ t('java') }}</span></span></div>
+    <div class="row"><span class="pill" data-state="{{ st.lobby }}"><span class="dot" aria-hidden="true"></span>{{ tx('lobby')[st.lobby] }}</span></div>
+  </div>
+  {% if user %}
+    <p class="cta"><a class="btn primary" href="{{ url_for('web.account') }}">{{ t('cta_account') }}</a></p>
+  {% else %}
+    <p>{{ t('cta_lead') }}</p>
+    <p class="cta">
+      <a class="btn primary" href="{{ url_for('web.login_start', next='/account') }}">{{ t('login') }}</a>
+      <a class="btn" href="{{ url_for('web.login_start', signup=1, next='/account') }}">{{ t('signup') }}</a>
+    </p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="how-h">
+  <h2 id="how-h">{{ t('how_h') }}</h2>
+  <ol class="steps">{% for s in tx('how') %}<li>{{ s | safe }}</li>{% endfor %}</ol>
+</section>
+
+<section aria-labelledby="worlds">
+  <h2 id="worlds">{{ t('worlds_h') }}</h2>
+  <p>{{ t('worlds_lead') }}</p>
+  {% if st.updated_at and not st.fresh %}<p class="hint">{{ t('state_stale') }}</p>{% endif %}
+  <ul class="worlds">
+  {% for w in st.worlds %}
+    <li class="world" data-state="{{ w.status }}">
+      <div class="world-head"><h3>{{ w.title }}</h3>
+        <span class="pill"><span class="dot" aria-hidden="true"></span>{{ tx('world_state')[w.status] }}</span></div>
+      <p>{{ w[lang] }}</p>
+      {% if w.players %}<p class="muted small">{{ tx('world_players')['one'] if w.players == 1 else tx('world_players')['many'].format(n=w.players) }}</p>{% endif %}
+      <p class="cmd"><span>{{ t('command') }}:</span> <code>/server {{ w.name }}</code></p>
+    </li>
+  {% endfor %}
+  </ul>
+  {% if st.updated_at %}<p class="hint">{{ t('state_age', when=ago(st.updated_at)) }}</p>{% endif %}
+</section>
+
+<section aria-labelledby="more-h">
+  <h2 id="more-h" class="visually-hidden">{{ t('more_h') }}</h2>
+  <ul class="links">
+    <li><a href="{{ url_for('web.rules') }}">{{ t('rules_h') }}</a></li>
+    <li><a href="{{ url_for('web.faq') }}">{{ t('faq_h') }}</a></li>
+    <li><a href="{{ url_for('web.privacy') }}">{{ t('privacy_h') }}</a></li>
+  </ul>
+</section>
+{% endblock %}

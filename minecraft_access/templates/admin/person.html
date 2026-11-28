@@ -1,0 +1,68 @@
+{% extends "admin/_layout.html" %}
+{% block heading %}{{ p.name or ('#%d' % p.id) }}{% endblock %}
+{% block body %}
+{% macro act(n, action, label, confirm=None, cls='') %}
+  <form method="post" action="{{ url_for('admin.name_action', nid=n.id, action=action) }}" class="inline-actions"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small {{ cls }}" type="submit">{{ label }}</button></form>
+{% endmacro %}
+<div class="card">
+  <dl class="kv-list">
+    <dt>{{ t('a_email') }}</dt><dd>{{ p.email or '—' }}{% if p.email and not p.email_verified %} {{ t('a_not_verified') }}{% endif %}</dd>
+    <dt>{{ t('a_role') }}</dt><dd>{{ p.role or t('a_player') }}</dd>
+    <dt>{{ t('a_created') }}</dt><dd>{{ when(p.created_at) }}</dd>
+    <dt>{{ t('a_last_login') }}</dt><dd>{{ when(p.last_login) or '—' }}</dd>
+    <dt>{{ t('a_language') }}</dt><dd>{{ p.lang }}</dd>
+  </dl>
+  <form method="post" action="{{ url_for('admin.person_note', pid=p.id) }}" class="form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="note">{{ t('a_note') }}</label>
+    <div class="inline-row"><input id="note" name="note" value="{{ p.note or '' }}" maxlength="300"><button class="btn" type="submit">{{ t('a_save') }}</button></div>
+  </form>
+</div>
+
+{% if reset %}
+<div class="card ok" role="status">
+  <p>{{ t('a_reset_box') }}</p>
+  <p class="value"><code id="reset-link" class="break">{{ reset }}</code>
+    <button type="button" class="btn small copy" data-copy="reset-link" data-done="{{ t('copied') }}">{{ t('copy') }}</button></p>
+</div>
+{% endif %}
+
+<h2>{{ t('a_names') }}</h2>
+<ul class="names">
+{% for n in names %}
+  <li class="card name" data-state="{{ n.status }}">
+    <div class="world-head"><h3>{{ n.name }}</h3>
+      <span class="pill"><span class="dot" aria-hidden="true"></span>{{ tx('name_state')[n.status] }}</span></div>
+    <p class="muted small">{{ t('a_original') if n.premium else t('a_offline') }}{% if n.operator %} · {{ t('a_operator') }}{% endif %} · UUID {{ n.uuid }}
+      {% if not n.premium %}· {{ t('a_pw_set') if n.password_hash else t('a_pw_none') }}{% endif %}</p>
+    <div class="actions">
+      {% if n.status == 'active' %}{{ act(n, 'suspend', t('a_suspend_x', name=n.name), t('a_suspend_confirm', name=n.name), 'danger') }}{% endif %}
+      {% if n.status == 'suspended' %}{{ act(n, 'reactivate', t('a_reactivate_x', name=n.name)) }}{% endif %}
+      {% if n.status == 'active' %}{{ act(n, 'operator', t('a_deop_x', name=n.name) if n.operator else t('a_op_x', name=n.name), t('a_op_confirm', name=n.name)) }}{% endif %}
+      {% if not n.premium and n.status in ('active', 'suspended') %}{{ act(n, 'reset', t('a_reset_x', name=n.name), t('a_reset_confirm', name=n.name)) }}{% endif %}
+      {{ act(n, 'unlink', t('a_unlink_x', name=n.name), t('a_unlink_confirm', name=n.name), 'danger') }}
+    </div>
+  </li>
+{% else %}
+  <li class="card">{{ t('a_no_names') }}</li>
+{% endfor %}
+</ul>
+
+<h2>{{ t('a_requests') }}</h2>
+<table class="table">
+  <thead><tr><th scope="col">{{ t('a_name') }}</th><th scope="col">{{ t('a_kind') }}</th><th scope="col">{{ t('a_status') }}</th><th scope="col">{{ t('a_when') }}</th></tr></thead>
+  <tbody>
+  {% for r in reqs %}
+    <tr><td data-label="{{ t('a_name') }}">{{ r.name }}</td><td data-label="{{ t('a_kind') }}">{{ tx('decide_kind')[r.kind] }}</td>
+      <td data-label="{{ t('a_status') }}">{{ tx('req_state')[r.status] }}</td><td data-label="{{ t('a_when') }}">{{ when(r.created_at) }}</td></tr>
+  {% else %}
+    <tr><td colspan="4">{{ t('a_nothing') }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2>{{ t('a_more') }}</h2>
+<p class="cta"><a class="btn" href="{{ url_for('admin.merge', pid=p.id) }}">{{ t('a_merge_with') }}</a>
+  <a class="btn" href="{{ url_for('admin.log_page') }}">{{ tx('a_nav')['log'] }}</a></p>
+{% endblock %}

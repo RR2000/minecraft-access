@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_field.html" import password_fields with context %}
+{% block title %}{{ t('account_h') }} · {{ t('site_long') }}{% endblock %}
+{% block main %}
+<h1>{{ t('account_h') }}</h1>
+<p class="lead">{{ t('account_lead', email=user.email or '—') }}</p>
+{% if not names %}<p class="card">{{ t('account_none') }}</p>{% endif %}
+<ul class="names">
+{% for n in names %}
+  <li class="card name" data-state="{{ n.status }}">
+    <div class="world-head">
+      <h2 class="h3">{{ n.name }}</h2>
+      <span class="pill"><span class="dot" aria-hidden="true"></span>{{ tx('name_state')[n.status] }}</span>
+    </div>
+    <p class="muted">{{ t('kind_premium') if n.premium else t('kind_offline') }}{% if n.operator %} · {{ t('operator') }}{% endif %}</p>
+    {% if not n.premium and n.status in ('active', 'requested', 'suspended') %}
+      <details{% if open_pw == n.id %} open{% endif %}>
+        <summary>{{ t('change_pw') }}</summary>
+        {% if errors[n.id] %}<p class="alert" role="alert">{{ t(errors[n.id]) }}</p>{% endif %}
+        <form class="form" method="post" action="{{ url_for('web.account_password', name_id=n.id) }}" novalidate>
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          {{ password_fields({}, prefix='n%d-' % n.id) }}
+          <button class="btn primary" type="submit">{{ t('pw_save') }}</button>
+        </form>
+      </details>
+    {% endif %}
+    {% if n.request_id %}
+      <form method="post" action="{{ url_for('web.account_cancel', rid=n.request_id) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="btn small" type="submit">{{ t('cancel_request', name=n.name) }}</button>
+      </form>
+    {% endif %}
+  </li>
+{% endfor %}
+</ul>
+
+<section aria-labelledby="add-h">
+  <h2 id="add-h">{{ t('add_h') }}</h2>
+  <p>{{ t('add_lead') }}</p>
+  <form class="card form" method="get" action="{{ url_for('web.account') }}" novalidate>
+    <label for="add-name">{{ t('add_name') }}</label>
+    <div class="inline-row">
+      <input id="add-name" name="name" maxlength="16" autocomplete="off" autocapitalize="off" spellcheck="false"
+        aria-describedby="add-hint{% if add_error %} add-err{% endif %}"{% if add_error %} aria-invalid="true"{% endif %} value="{{ add or '' }}">
+      <button class="btn" type="submit">{{ t('add_show') }}</button>
+    </div>
+    <p class="hint" id="add-hint">{{ t('add_name_hint') }}</p>
+    {% if add_error %}<p class="field-error" id="add-err">{{ t(add_error) }}</p>{% endif %}
+  </form>
+  {% if add %}<p class="notice" role="status">{{ t('add_steps', address=address, name=add) }}</p>{% endif %}
+</section>
+
+<section aria-labelledby="prof-h">
+  <h2 id="prof-h">{{ t('account_profile') }}</h2>
+  <p>{{ t('account_manage') }} <a href="{{ manage_url }}">{{ t('account_manage_link') }}</a></p>
+</section>
+{% endblock %}

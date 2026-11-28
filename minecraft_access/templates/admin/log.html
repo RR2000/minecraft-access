@@ -1,0 +1,9 @@
+{% extends "admin/_layout.html" %}
+{% block heading %}{{ tx('a_nav')['log'] }}{% endblock %}
+{% block body %}
+<form method="get" class="card form" role="search">
+  <label for="log-name">{{ t('a_log_filter_label') }}</label>
+  <div class="inline-row"><input id="log-name" name="name" value="{{ name }}" maxlength="16"><button class="btn" type="submit">{{ t('a_filter') }}</button></div>
+</form>
+{% include "admin/_events.html" %}
+{% endblock %}

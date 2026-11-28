@@ -1,0 +1,115 @@
+"""minecraft-access: who may join the Minecraft server of raoulrondinella.dev."""
+import logging
+import threading
+import time
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+from flask import Flask, g, get_flashed_messages, render_template, request
+from markupsafe import Markup, escape
+from werkzeug.exceptions import HTTPException
+
+from . import config as config_mod
+from . import db
+from .security import LANG_COOKIE, csrf_token, load_user, security_headers
+from .texts import TEXTS
+
+ROME = ZoneInfo("Europe/Rome")
+log = logging.getLogger("minecraft_access")
+
+
+def pick_lang():
+    c = request.cookies.get(LANG_COOKIE)
+    if c in TEXTS:
+        return c
+    best = request.accept_languages.best_match(["en", "it"])
+    return best or "en"
+
+
+def create_app(cfg=None):
+    cfg = cfg or config_mod.load()
+    config_mod.check(cfg)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    app = Flask(__name__)
+    app.config.update(MC=cfg, SECRET_KEY=cfg["SESSION_KEY"], MAX_CONTENT_LENGTH=64 * 1024,
+                      SESSION_COOKIE_NAME="__Host-mc-flash", SESSION_COOKIE_SECURE=True,
+                      SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", TESTING=cfg["TESTING"])
+    db.init(cfg)
+
+    from . import admin, plugin_api, views
+    app.register_blueprint(views.bp)
+    app.register_blueprint(admin.bp)
+    app.register_blueprint(plugin_api.bp)
+
+    @app.before_request
+    def before():
+        g.lang = pick_lang()
+        g.t = TEXTS[g.lang]
+        if request.blueprint != "plugin" and request.endpoint not in ("static", "web.health", "web.status_json"):
+            load_user()
+        else:
+            g.user = None
+
+    app.after_request(security_headers)
+
+    def t(key, **kw):
+        v = g.t[key]
+        return Markup(v).format(**{k: escape(x) for k, x in kw.items()}) if kw else Markup(v)
+
+    def when(dt, fmt="%d/%m/%Y %H:%M"):
+        return dt.astimezone(ROME).strftime(fmt) if dt else ""
+
+    def ago(dt):
+        if not dt:
+            return ""
+        s = int((datetime.now(timezone.utc) - dt).total_seconds())
+        a = g.t["ago"]
+        if s < 90:
+            return a["now"]
+        if s < 5400:
+            return a["minutes"].format(n=s // 60)
+        if s < 172800:
+            return a["hours"].format(n=s // 3600)
+        return when(dt, "%d/%m/%Y")
+
+    @app.context_processor
+    def ctx():
+        flashes = [(Markup(g.t[m]) if c != "raw" and m in g.t else m) for c, m in
+                   get_flashed_messages(with_categories=True)]
+        return {"t": t, "tx": lambda k: g.t[k], "lang": g.lang, "user": g.get("user"), "csrf": csrf_token(),
+                "when": when, "ago": ago, "env_label": cfg["ENV_LABEL"], "flashes": flashes,
+                "base_url": cfg["BASE_URL"]}
+
+    @app.errorhandler(HTTPException)
+    def http_error(e):
+        if request.blueprint == "plugin" or request.path.endswith(".json"):
+            return {"error": e.code}, e.code
+        if not hasattr(g, "t"):
+            g.lang, g.t, g.user = "en", TEXTS["en"], None
+        return render_template("error.html", code=e.code), e.code
+
+    @app.errorhandler(Exception)
+    def any_error(e):
+        log.exception("error on %s %s", request.method, request.endpoint)
+        if not hasattr(g, "t"):
+            g.lang, g.t, g.user = "en", TEXTS["en"], None
+        if request.blueprint == "plugin":
+            return {"error": 500}, 500
+        return render_template("error.html", code=500), 500
+
+    if cfg["BACKGROUND"]:
+        start_background(app)
+    return app
+
+
+def start_background(app):
+    def loop():
+        from . import plugin_api
+        while True:
+            time.sleep(300)
+            try:
+                with app.app_context():
+                    plugin_api.housekeeping()
+            except Exception:  # noqa: BLE001
+                log.exception("housekeeping failed")
+    threading.Thread(target=loop, daemon=True, name="housekeeping").start()

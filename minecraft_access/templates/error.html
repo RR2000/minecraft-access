@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · {{ t('site_long') }}{% endblock %}
+{% block main %}
+<h1>{{ t('err_h') }}</h1>
+<div class="card ko" role="alert"><p>{{ tx('err').get(code, tx('err')[500]) }}</p></div>
+<p><a class="btn" href="{{ url_for('web.home') }}">{{ t('back_home') }}</a></p>
+{% endblock %}

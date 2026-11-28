@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ t('site_long') }}{% endblock %}</title>
+<meta name="description" content="{{ t('home_lead') | striptags }}">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='theme.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">{{ t('skip') }}</a>
+{% if env_label %}<p class="env">{{ t('env_banner', env=env_label) }}</p>{% endif %}
+<header class="top">
+  <div class="bar">
+    <a class="brand" href="{{ url_for('web.home') }}"><img src="{{ url_for('static', filename='icon.svg') }}" alt="" width="28" height="28"><span>{{ t('site') }}</span></a>
+    <nav aria-label="{{ t('site') }}">
+      <ul>
+        {% if user %}
+          <li><a href="{{ url_for('web.account') }}"{% if request.endpoint == 'web.account' %} aria-current="page"{% endif %}>{{ t('nav_account') }}</a></li>
+          {% if user.role %}<li><a href="{{ url_for('admin.summary') if user.role == 'admin' else url_for('admin.requests') }}"{% if request.blueprint == 'admin' %} aria-current="page"{% endif %}>{{ t('nav_admin') if user.role == 'admin' else t('nav_requests') }}</a></li>{% endif %}
+        {% else %}
+          <li><a href="{{ url_for('web.home') }}#worlds">{{ t('nav_worlds') }}</a></li>
+        {% endif %}
+        <li><a href="{{ url_for('web.set_lang', lang=tx('lang_other_code'), next=request.full_path.rstrip('?')) }}" hreflang="{{ tx('lang_other_code') }}" lang="{{ tx('lang_other_code') }}">{{ t('lang_other') }}</a></li>
+        <li><button type="button" class="theme" data-theme-toggle data-labels="{{ t('theme_auto') }}|{{ t('theme_light') }}|{{ t('theme_dark') }}" aria-label="{{ t('theme_auto') }}" title="{{ t('theme_auto') }}"><span aria-hidden="true" class="theme-icon"></span></button></li>
+        {% if user %}
+          <li><form method="post" action="{{ url_for('web.logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkish" type="submit">{{ t('logout') }}</button></form></li>
+        {% else %}
+          <li><a class="btn small primary" href="{{ url_for('web.login_page') }}">{{ t('login') }}</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+{% for m in flashes %}<p class="notice" role="status">{{ m }}</p>{% endfor %}
+{% block main %}{% endblock %}
+</main>
+<footer class="foot">
+  <ul>
+    <li><a href="{{ url_for('web.rules') }}">{{ t('footer_rules') }}</a></li>
+    <li><a href="{{ url_for('web.privacy') }}">{{ t('footer_privacy') }}</a></li>
+    <li><a href="{{ url_for('web.faq') }}">{{ t('footer_faq') }}</a></li>
+    <li><a href="https://raoulrondinella.dev{{ '/it' if lang == 'it' else '' }}">{{ t('footer_home') }}</a></li>
+  </ul>
+</footer>
+</body>
+</html>

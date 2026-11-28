@@ -1,0 +1,45 @@
+{% extends "admin/_layout.html" %}
+{% block heading %}{{ tx('a_nav')['people'] }}{% endblock %}
+{% block body %}
+<form method="get" class="card form" role="search">
+  <label for="q">{{ t('a_search_label') }}</label>
+  <div class="inline-row"><input id="q" name="q" value="{{ q }}" maxlength="80"><button class="btn" type="submit">{{ t('a_search') }}</button></div>
+</form>
+<table class="table">
+  <thead><tr><th scope="col">{{ t('a_person') }}</th><th scope="col">{{ t('a_email') }}</th><th scope="col">{{ t('a_names') }}</th><th scope="col">{{ t('a_last_login') }}</th></tr></thead>
+  <tbody>
+  {% for p in rows %}
+    <tr><td data-label="{{ t('a_person') }}"><a href="{{ url_for('admin.person', pid=p.id) }}">{{ p.name or ('#%d' % p.id) }}</a>{% if p.role %} <span class="tag">{{ p.role }}</span>{% endif %}</td>
+      <td data-label="{{ t('a_email') }}">{{ p.email or '—' }}</td>
+      <td data-label="{{ t('a_names') }}">{% for n in p.names or [] %}{{ n.name }} <span class="muted">({{ tx('name_state')[n.status] }})</span>{% if not loop.last %}, {% endif %}{% else %}—{% endfor %}</td>
+      <td data-label="{{ t('a_last_login') }}">{{ when(p.last_login) or '—' }}</td></tr>
+  {% else %}
+    <tr><td colspan="4">{{ t('a_nobody') }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+<h2 id="unowned">{{ t('a_unowned_h') }}</h2>
+<p>{{ t('a_unowned_lead') }}</p>
+<table class="table">
+  <thead><tr><th scope="col">{{ t('a_name') }}</th><th scope="col">{{ t('a_status') }}</th><th scope="col">{{ t('a_actions') }}</th></tr></thead>
+  <tbody>
+  {% for n in unowned %}
+    <tr><td data-label="{{ t('a_name') }}">{{ n.name }}</td><td data-label="{{ t('a_status') }}">{{ tx('name_state')[n.status] }}</td>
+      <td data-label="{{ t('a_actions') }}">{% if n.status == 'reserved' %}
+        <form method="post" action="{{ url_for('admin.name_action', nid=n.id, action='release') }}" class="inline-actions" data-confirm="{{ t('a_release_confirm', name=n.name) }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small" type="submit">{{ t('a_release_x', name=n.name) }}</button></form>
+      {% else %}—{% endif %}</td></tr>
+  {% else %}
+    <tr><td colspan="3">{{ t('a_nothing') }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<form method="post" action="{{ url_for('admin.reserve') }}" class="card form">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label for="reserve-names">{{ t('a_reserve_label') }}</label>
+  <textarea id="reserve-names" name="names" rows="4" aria-describedby="reserve-hint" autocapitalize="off" spellcheck="false"></textarea>
+  <p class="hint" id="reserve-hint">{{ t('a_reserve_hint') }}</p>
+  <button class="btn primary" type="submit">{{ t('a_reserve') }}</button>
+</form>
+{% endblock %}

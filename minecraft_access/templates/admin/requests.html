@@ -1,0 +1,37 @@
+{% extends "admin/_layout.html" %}
+{% block heading %}{{ tx('a_nav')['requests'] }}{% endblock %}
+{% block body %}
+<h2>{{ t('a_pending', n=pending | length) }}</h2>
+{% if not pending %}<p class="card">{{ t('a_no_pending') }}</p>{% endif %}
+<ul class="names">
+{% for r in pending %}
+  <li class="card">
+    <div class="world-head"><h3>{{ r.name }}</h3>
+      <span class="pill">{{ t('a_original') if r.premium else t('a_offline') }} · {{ tx('decide_kind')[r.kind] }}</span></div>
+    <dl class="kv-list">
+      <dt>{{ t('a_account') }}</dt><dd>{% if user.role == 'admin' %}<a href="{{ url_for('admin.person', pid=r.person_id) }}">{{ r.person_name or '—' }}</a>{% if r.email %} ({{ r.email }}){% endif %}{% else %}{{ r.person_name or '—' }}{% endif %}</dd>
+      <dt>{{ t('a_who_is') }}</dt><dd>{{ r.message or r.note or t('a_no_message') }}</dd>
+      <dt>{{ t('a_other_names') }}</dt><dd>{{ r.others or t('a_none') }}</dd>
+      <dt>{{ t('a_requested') }}</dt><dd>{{ when(r.created_at) }}</dd>
+    </dl>
+    <form method="post" action="{{ url_for('admin.request_decide', rid=r.id) }}" class="cta">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn primary" type="submit" name="decision" value="approved">{{ t('a_approve_x', name=r.name) }}</button>
+      <button class="btn danger" type="submit" name="decision" value="rejected">{{ t('a_reject_x', name=r.name) }}</button>
+    </form>
+  </li>
+{% endfor %}
+</ul>
+<h2>{{ t('a_closed_recently') }}</h2>
+<table class="table">
+  <thead><tr><th scope="col">{{ t('a_name') }}</th><th scope="col">{{ t('a_outcome') }}</th><th scope="col">{{ t('a_by') }}</th><th scope="col">{{ t('a_when') }}</th></tr></thead>
+  <tbody>
+  {% for r in closed %}
+    <tr><td data-label="{{ t('a_name') }}">{{ r.name }}</td><td data-label="{{ t('a_outcome') }}">{{ tx('req_state')[r.status] }}</td>
+      <td data-label="{{ t('a_by') }}">{{ label(r) if r.decided_by else '—' }}</td><td data-label="{{ t('a_when') }}">{{ when(r.decided_at) }}</td></tr>
+  {% else %}
+    <tr><td colspan="4">{{ t('a_nothing') }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

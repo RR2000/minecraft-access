@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_field.html" import password_fields with context %}
+{% block title %}{{ t('link_h', name=claims.name) }} · {{ t('site_long') }}{% endblock %}
+{% block main %}
+<h1>{{ t('link_h', name=claims.name) }}</h1>
+{% if status in ('free', 'claim') %}
+  <p class="lead">{{ t('link_lead', name=claims.name) }}</p>
+  {% if status == 'claim' %}<p class="notice">{{ t('link_claim_note', name=claims.name) }}</p>{% endif %}
+  {% if errors %}<p class="alert" role="alert">{{ t(errors.values() | first) }}</p>{% endif %}
+  <form class="card form" method="post" novalidate>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <p class="kv"><span class="label">{{ t('link_kind') }}</span>
+      <strong>{{ t('link_premium') if claims.premium else t('link_offline') }}</strong></p>
+    <p class="hint">{{ t('link_premium_hint') if claims.premium else t('link_offline_hint') }}</p>
+    {% if not claims.premium %}{{ password_fields(errors) }}{% endif %}
+    {% if ask_who %}
+      <label for="who">{{ t('who') }}</label>
+      <input id="who" name="who" maxlength="300" autocomplete="off" value="{{ values.who or '' }}" aria-describedby="who-hint"{% if errors.who %} aria-invalid="true"{% endif %}>
+      <p class="hint" id="who-hint">{{ t('who_hint') }}</p>
+    {% endif %}
+    <button class="btn primary" type="submit">{{ t('link_submit', name=claims.name) }}</button>
+  </form>
+{% else %}
+  <div class="card {{ 'ok' if status in ('mine_active', 'mine_pending') else 'ko' }}" role="status">
+    <p>{{ t('link_' + status, name=claims.name) }}</p>
+  </div>
+  <p class="cta"><a class="btn primary" href="{{ url_for('web.account') }}">{{ t('nav_account') }}</a></p>
+{% endif %}
+{% endblock %}

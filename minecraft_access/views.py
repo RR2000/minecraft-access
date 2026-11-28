@@ -1,0 +1,317 @@
+"""Public pages, sign-in, the game link, "My Minecraft accounts", password reset and the approvers' mail links."""
+import json
+import logging
+import os
+from datetime import datetime, timedelta, timezone
+
+from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request, url_for
+
+from . import db, game, oidc, service
+from .security import (LANG_COOKIE, LOGIN_COOKIE, SESSION_COOKIE, check_csrf, clear_cookie, create_session,
+                       end_session, get_login_state, limit, login_required, put_login_state)
+from .texts import TEXTS
+
+bp = Blueprint("web", __name__)
+log = logging.getLogger("minecraft_access")
+
+with open(os.path.join(os.path.dirname(__file__), "worlds.json"), encoding="utf-8") as _f:
+    WORLDS = json.load(_f)["worlds"]
+
+
+def cfg():
+    return current_app.config["MC"]
+
+
+def safe_next(value, default="/"):
+    if not value or not value.startswith("/") or value.startswith("//") or "\\" in value or len(value) > 600:
+        return default
+    return value
+
+
+# ------------------------------------------------------------------------------------------- worlds
+def world_states():
+    """Worlds of worlds.json with the last state from the plugin; '?' if the plugin is silent for 3 minutes."""
+    rows = {r["name"]: r for r in db.all_rows("SELECT * FROM worlds")}
+    proxy = rows.get("_proxy")
+    fresh = proxy is not None and proxy["updated_at"] >= datetime.now(timezone.utc) - timedelta(minutes=3)
+    out = []
+    for w in WORLDS:
+        r = rows.get(w["name"])
+        out.append({**w, "status": r["status"] if (r and fresh) else "?", "version": r["version"] if r else None,
+                    "players": r["players"] if (r and fresh) else 0})
+    versions = [w["version"] for w in out if w["version"]]
+    version = max(set(versions), key=versions.count) if versions else None
+    return {"worlds": out, "lobby": "online" if fresh else "?", "version": version,
+            "updated_at": proxy["updated_at"] if proxy else None, "fresh": fresh}
+
+
+# ------------------------------------------------------------------------------------------- public pages
+@bp.get("/")
+def home():
+    return render_template("home.html", st=world_states(), address=cfg()["SERVER_ADDRESS"])
+
+
+@bp.get("/rules")
+def rules():
+    return render_template("page.html", kind="rules")
+
+
+@bp.get("/privacy")
+def privacy():
+    return render_template("page.html", kind="privacy")
+
+
+@bp.get("/faq")
+def faq():
+    return render_template("page.html", kind="faq")
+
+
+@bp.get("/lang/<lang>")
+def set_lang(lang):
+    if lang not in TEXTS:
+        abort(404)
+    resp = redirect(safe_next(request.args.get("next")))
+    resp.set_cookie(LANG_COOKIE, lang, max_age=365 * 86400, secure=True, httponly=True, samesite="Lax", path="/")
+    return resp
+
+
+@bp.get("/status.json")
+def status_json():
+    st = world_states()
+    data = {"address": cfg()["SERVER_ADDRESS"], "version": st["version"], "lobby": st["lobby"],
+            "worlds": [{"name": w["name"], "title": w["title"], "status": w["status"], "players": w["players"]}
+                       for w in st["worlds"]]}
+    resp = jsonify(data)
+    resp.headers["Access-Control-Allow-Origin"] = cfg()["CORS_ORIGIN"]
+    resp.headers["Vary"] = "Origin"
+    resp.headers["Cache-Control"] = "public, max-age=30"
+    return resp
+
+
+@bp.get("/health")
+def health():
+    ok = db.ping()
+    return ("ok\n" if ok else "database\n"), (200 if ok else 503), {"Content-Type": "text/plain; charset=utf-8"}
+
+
+# ------------------------------------------------------------------------------------------- sign-in
+@bp.get("/login")
+def login_page():
+    nxt = safe_next(request.args.get("next"), "/account")
+    if g.user:
+        return redirect(nxt)
+    return render_template("login.html", next=nxt, link_name=None, error=request.args.get("error"))
+
+
+@bp.get("/login/start")
+def login_start():
+    limit("login", 20, 600)
+    signup = request.args.get("signup") == "1"
+    nxt = safe_next(request.args.get("next"), "/account")
+    try:
+        url, state = oidc.start(cfg(), signup, g.lang)
+    except oidc.OidcError as e:
+        log.warning("sign-in unavailable: %s", e)
+        return render_template("login.html", next=nxt, link_name=None, error="unavailable"), 503
+    resp = redirect(url)
+    put_login_state(resp, dict(state, next=nxt))
+    return resp
+
+
+@bp.get("/auth/callback")
+def login_callback():
+    limit("login", 20, 600)
+    saved = get_login_state()
+    nxt = (saved or {}).get("next", "/account")
+
+    def back(error):
+        resp = redirect(url_for("web.login_page", next=nxt, error=error))
+        clear_cookie(resp, LOGIN_COOKIE)
+        return resp
+
+    if not saved or request.args.get("state") != saved.get("s"):
+        return back("failed")
+    if request.args.get("error") or not request.args.get("code"):
+        return back("failed")
+    try:
+        claims, id_token = oidc.finish(cfg(), saved, request.args["code"])
+    except oidc.OidcError as e:
+        log.warning("sign-in failed: %s", e)
+        return back("failed")
+    if not claims["email_verified"]:
+        return back("unverified")
+    pid = service.sign_in(claims, g.lang)
+    resp = redirect(safe_next(nxt, "/account"))
+    clear_cookie(resp, LOGIN_COOKIE)
+    create_session(resp, pid, id_token)
+    return resp
+
+
+@bp.post("/logout")
+def logout():
+    if g.user:
+        check_csrf()
+    id_token = end_session()
+    url = oidc.logout_url(cfg(), id_token) if id_token else None
+    resp = redirect(url or "/")
+    clear_cookie(resp, SESSION_COOKIE)
+    return resp
+
+
+# ------------------------------------------------------------------------------------------- the game link
+@bp.route("/c/<token>", methods=["GET", "POST"])
+def game_link(token):
+    limit("link", 30, 600)
+    claims, err = game.read_link_token(cfg()["LINK_KEY"], token)
+    if not err and db.one("SELECT 1 AS x FROM used_links WHERE hash = %s", (game.link_hash(token),)):
+        err = "used"
+    if err:
+        return render_template("message.html", heading=f"link_{err}_h", text=f"link_{err}", ok=False), 410
+    name = claims["name"]
+    if not g.user:
+        return render_template("login.html", next=f"/c/{token}", link_name=name, error=None)
+    status = service.link_status(g.user, name)
+    active = db.one("SELECT count(*) AS n FROM names WHERE person_id = %s AND status = 'active'", (g.user["id"],))["n"]
+    ctx = {"claims": claims, "status": status, "ask_who": active == 0 and not g.user["role"],
+           "errors": {}, "values": {}}
+    if request.method == "POST":
+        check_csrf()
+    if request.method == "GET" or status not in ("free", "claim"):
+        return render_template("link.html", **ctx)
+    limit("link_post", 10, 600)
+    f = request.form
+    message = " ".join(f.get("who", "").split())
+    errors = {}
+    password = None
+    if not claims["premium"]:
+        password = f.get("password", "")
+        problem = game.password_problem(password, name)
+        if problem:
+            errors["password"] = problem
+        elif password != f.get("password2", ""):
+            errors["password2"] = "pw_mismatch"
+    if len(message) > 300:
+        errors["who"] = "who_long"
+    if errors:
+        ctx.update(errors=errors, values={"who": message})
+        return render_template("link.html", **ctx), 400
+    outcome, _ = service.link_name(g.user, claims, game.link_hash(token), password, message)
+    if outcome in ("requested", "active"):
+        heading, text = ("done_h", "done") if outcome == "requested" else ("done_active_h", "done_active")
+        return render_template("message.html", heading=heading, text=text, name=name, ok=True,
+                               extra=None if claims["premium"] else "done_offline", account_link=True)
+    if outcome == "used":
+        return render_template("message.html", heading="link_used_h", text="link_used", ok=False), 410
+    ctx["status"] = outcome
+    return render_template("link.html", **ctx), 409
+
+
+# ------------------------------------------------------------------------------------------- my accounts
+def my_names(uid):
+    return db.all_rows("""SELECT n.*, r.id AS request_id FROM names n
+                            LEFT JOIN requests r ON r.name_id = n.id AND r.status = 'pending'
+                           WHERE n.person_id = %s ORDER BY n.created_at""", (uid,))
+
+
+def render_account(names, errors=None, open_pw=None, add=None, add_error=None):
+    return render_template("account.html", names=names, add=add, add_error=add_error, errors=errors or {},
+                           open_pw=open_pw, manage_url=cfg()["OIDC_ISSUER"] + "/ui/console/users/me",
+                           address=cfg()["SERVER_ADDRESS"])
+
+
+@bp.get("/account")
+@login_required
+def account():
+    add = request.args.get("name", "").strip()
+    ok = game.valid_name(add)
+    return render_account(my_names(g.user["id"]), add=add if ok else None,
+                          add_error="name_invalid" if add and not ok else None)
+
+
+@bp.post("/account/password/<int:name_id>")
+@login_required
+def account_password(name_id):
+    limit("password", 10, 600)
+    names = my_names(g.user["id"])
+    n = next((x for x in names if x["id"] == name_id and not x["premium"]), None)
+    if n is None:
+        abort(404)
+    pw = request.form.get("password", "")
+    problem = game.password_problem(pw, n["name"])
+    if not problem and pw != request.form.get("password2", ""):
+        problem = "pw_mismatch"
+    if problem:
+        return render_account(names, errors={name_id: problem}, open_pw=name_id), 400
+    service.set_password(name_id, g.user["id"], pw)
+    flash("pw_saved")
+    return redirect(url_for("web.account"))
+
+
+@bp.post("/account/cancel/<int:rid>")
+@login_required
+def account_cancel(rid):
+    if not service.cancel_request(g.user["id"], rid):
+        abort(404)
+    flash("request_cancelled")
+    return redirect(url_for("web.account"))
+
+
+# ------------------------------------------------------------------------------------------- password reset link
+@bp.route("/password/<token>", methods=["GET", "POST"])
+def password_reset(token):
+    limit("reset", 20, 600)
+    data, _ = game.unsign(cfg()["SIGNING_KEY"], "reset", token)
+    n = db.one("SELECT * FROM names WHERE id = %s", (data["n"],)) if data else None
+    if not n or n["version"] != data["v"] or n["premium"] or n["person_id"] is None:
+        return render_template("message.html", heading="err_h", text="reset_invalid", ok=False), 410
+    if not g.user:
+        return redirect(url_for("web.login_page", next=f"/password/{token}"))
+    if n["person_id"] != g.user["id"]:
+        return render_template("message.html", heading="err_h", text="reset_not_yours", ok=False), 403
+    errors = {}
+    if request.method == "POST":
+        check_csrf()
+        pw = request.form.get("password", "")
+        problem = game.password_problem(pw, n["name"])
+        if not problem and pw != request.form.get("password2", ""):
+            problem = "pw_mismatch"
+        if not problem:
+            service.set_password(n["id"], g.user["id"], pw, by_admin_link=True)
+            flash("pw_saved")
+            return redirect(url_for("web.account"))
+        errors["password"] = problem
+    return render_template("reset.html", name=n["name"], errors=errors), 400 if errors else 200
+
+
+# ------------------------------------------------------------------------------------------- approvers' mail links
+@bp.route("/decide/<token>", methods=["GET", "POST"])
+def decide_link(token):
+    limit("decide", 30, 600)
+    data, err = game.unsign(cfg()["SIGNING_KEY"], "decide", token)
+    if err:
+        return render_template("message.html", heading="err_h", text="decide_invalid", ok=False), 410
+    if not g.user:
+        return redirect(url_for("web.login_page", next=f"/decide/{token}"))
+    if g.user["approver_id"] != data["a"]:
+        return render_template("message.html", heading="err_h", text="decide_not_yours", ok=False), 403
+    outcome = "approved" if data["d"] == "a" else "rejected"
+    with db.tx() as cur:
+        r = service.request_row(cur, data["r"])
+    if r is None:
+        return render_template("message.html", heading="err_h", text="decide_invalid", ok=False), 410
+    if request.method == "POST":
+        check_csrf()
+        if request.form.get("decision") in ("approved", "rejected"):
+            outcome = request.form["decision"]
+        closed, r = service.decide(r["id"], g.user["approver_id"], outcome)
+        if closed:
+            return render_template("message.html", heading="done_active_h",
+                                   text="decide_done_ok" if outcome == "approved" else "decide_done_ko",
+                                   name=r["name"], ok=True, panel_link=True)
+    if r["status"] != "pending":
+        return render_template("message.html", heading="err_h", text="decide_closed_by",
+                               state=g.t["req_state"][r["status"]], who=service.decider_label(r), ok=False,
+                               panel_link=True), 409
+    others = db.all_rows("SELECT name, status FROM names WHERE person_id = %s AND id <> %s ORDER BY name",
+                         (r["person_id"], r["name_id"]))
+    return render_template("decide.html", r=r, outcome=outcome, others=others)

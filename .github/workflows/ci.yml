@@ -1,0 +1,131 @@
+name: CI
+
+# PRs and main: lint, migrations with Flyway on a real Postgres, tests (fake OIDC provider), accessibility check of
+# every page (axe-core, light and dark, phone and desktop; screenshots as an artifact).
+# main: images ghcr.io/rr2000/minecraft-access and ghcr.io/rr2000/minecraft-access-migrations, :sha-<commit> and :main.
+# PRs: the images are built and the app image is started once, not pushed.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: minecraft
+          POSTGRES_PASSWORD: minecraft
+          POSTGRES_DB: minecraft
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U minecraft" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      MC_TEST_DB_HOST: 127.0.0.1
+      MC_TEST_DB_PORT: "5432"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - name: Migrations (Flyway, the same image as in production)
+        run: |
+          docker build -q -f Dockerfile.migrations -t migrations .
+          docker run --rm --network host migrations \
+            -url=jdbc:postgresql://127.0.0.1:5432/minecraft -user=minecraft -password=minecraft migrate
+          docker run --rm --network host migrations \
+            -url=jdbc:postgresql://127.0.0.1:5432/minecraft -user=minecraft -password=minecraft validate
+      - run: python -m pytest -q
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tests/a11y/package-lock.json
+      - name: Accessibility (axe-core with Playwright)
+        run: |
+          cd tests/a11y
+          npm ci --no-fund --no-audit
+          npx playwright install --with-deps chromium
+          cd ../..
+          python -m tests.a11y.serve > serve.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:8000/health && break; sleep 1; done
+          node tests/a11y/check.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: a11y-screenshots
+          path: tests/a11y/report/
+          retention-days: 14
+
+  image:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - id: tag
+        run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ github.event_name == 'push' }}
+          load: ${{ github.event_name != 'push' }}
+          tags: |
+            ghcr.io/rr2000/minecraft-access:${{ steps.tag.outputs.tag }}
+            ghcr.io/rr2000/minecraft-access:main
+          labels: |
+            org.opencontainers.image.source=https://github.com/RR2000/minecraft-access
+            org.opencontainers.image.description=minecraft-access: who may join the Minecraft server of raoulrondinella.dev
+          cache-from: type=gha,scope=app
+          cache-to: type=gha,mode=max,scope=app
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile.migrations
+          push: ${{ github.event_name == 'push' }}
+          load: ${{ github.event_name != 'push' }}
+          tags: |
+            ghcr.io/rr2000/minecraft-access-migrations:${{ steps.tag.outputs.tag }}
+            ghcr.io/rr2000/minecraft-access-migrations:main
+          labels: |
+            org.opencontainers.image.source=https://github.com/RR2000/minecraft-access
+            org.opencontainers.image.description=minecraft-access: database migrations (Flyway)
+          cache-from: type=gha,scope=migrations
+          cache-to: type=gha,mode=max,scope=migrations
+      # PRs: the app starts read-only without capabilities, as in production; without a database /health says 503,
+      # the static files answer, the plugin port refuses everything
+      - if: github.event_name != 'push'
+        run: |
+          docker run -d --name app --read-only --tmpfs /tmp --cap-drop ALL -p 8080:8080 -p 8081:8081 \
+            -e MC_SESSION_KEY=$(openssl rand -hex 24) -e MC_SIGNING_KEY=$(openssl rand -hex 24) \
+            -e MC_LINK_KEY=$(openssl rand -hex 24) \
+            -e MC_PLUGIN_TOKEN=$(openssl rand -hex 24) -e MC_OIDC_ISSUER=https://auth.example.invalid \
+            -e MC_OIDC_CLIENT_ID=x -e DB_HOST=127.0.0.1 -e DB_PASSWORD=x ghcr.io/rr2000/minecraft-access:main
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://127.0.0.1:8080/static/style.css && break; sleep 1; done
+          curl -fsS -o /dev/null http://127.0.0.1:8080/static/style.css
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/health)" = 503
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8081/api/plugin/names)" = 404
+          docker logs app
+          docker rm -f app

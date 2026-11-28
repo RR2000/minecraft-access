@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ t('login_h') }} · {{ t('site_long') }}{% endblock %}
+{% block main %}
+<h1>{% if link_name %}{{ t('link_h', name=link_name) }}{% else %}{{ t('login_h') }}{% endif %}</h1>
+{% if error %}<p class="alert" role="alert">{{ t('login_' + error) if error in ('unavailable', 'failed', 'unverified') else t('login_failed') }}</p>{% endif %}
+{% if link_name %}<p class="lead">{{ t('login_for_link', name=link_name) }}</p>{% endif %}
+<p>{{ t('login_lead') }}</p>
+<div class="choices">
+  <div class="card">
+    <p>{{ t('login_have') }}</p>
+    <a class="btn primary wide" href="{{ url_for('web.login_start', next=next) }}">{{ t('login') }}</a>
+  </div>
+  <div class="card">
+    <p>{{ t('login_new') }}</p>
+    <a class="btn wide" href="{{ url_for('web.login_start', signup=1, next=next) }}">{{ t('signup') }}</a>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_field.html" import password_fields with context %}
+{% block title %}{{ t('reset_h', name=name) }} · {{ t('site_long') }}{% endblock %}
+{% block main %}
+<h1>{{ t('reset_h', name=name) }}</h1>
+<p class="lead">{{ t('reset_lead', name=name) }}</p>
+<form class="card form" method="post" novalidate>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {{ password_fields(errors) }}
+  <button class="btn primary" type="submit">{{ t('pw_save') }}</button>
+</form>
+{% endblock %}

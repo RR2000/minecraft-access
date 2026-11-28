@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ t(heading, name=name or '') }} · {{ t('site_long') }}{% endblock %}
+{% block main %}
+<h1>{{ t(heading, name=name or '') }}</h1>
+<div class="card {{ 'ok' if ok else 'ko' }}" role="{{ 'status' if ok else 'alert' }}">
+  <p>{{ t(text, name=name or '', state=state or '', who=who or '') }}</p>
+  {% if extra %}<p>{{ t(extra) }}</p>{% endif %}
+</div>
+<p class="cta">
+  {% if account_link %}<a class="btn primary" href="{{ url_for('web.account') }}">{{ t('nav_account') }}</a>{% endif %}
+  {% if panel_link %}<a class="btn" href="{{ url_for('admin.requests') }}">{{ t('nav_requests') }}</a>{% endif %}
+  <a class="btn" href="{{ url_for('web.home') }}">{{ t('back_home') }}</a>
+</p>
+{% endblock %}

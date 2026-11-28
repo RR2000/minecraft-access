@@ -1,0 +1,24 @@
+{% extends "admin/_layout.html" %}
+{% block heading %}{{ t('a_merge_h', name=p.name or ('#%d' % p.id)) }}{% endblock %}
+{% block body %}
+{% set src_name = p.name or ('#%d' % p.id) %}
+<p>{{ t('a_merge_lead', name=src_name, email=p.email or tx('a_no_email')) }}</p>
+<p>{{ t('a_merge_names', names=names | map(attribute='name') | join(', ') or tx('a_none')) }}</p>
+{% if not target %}
+<form method="get" class="card form">
+  <label for="into">{{ t('a_merge_into') }}</label>
+  <select id="into" name="into" required>
+    {% for c in candidates %}<option value="{{ c.id }}">{{ c.name or ('#%d' % c.id) }} — {{ c.email or tx('a_no_email') }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">{{ t('a_next') }}</button>
+</form>
+{% else %}
+<form method="post" class="card ko form">
+  <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="into" value="{{ target.id }}">
+  <input type="hidden" name="confirm" value="1">
+  <p>{{ t('a_merge_confirm', src=src_name, dst=target.name or ('#%d' % target.id), email=target.email or tx('a_no_email')) }}</p>
+  <button class="btn danger" type="submit">{{ t('a_merge_do', name=src_name) }}</button>
+  <a class="btn" href="{{ url_for('admin.person', pid=p.id) }}">{{ t('a_cancel') }}</a>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,3 @@
+# Database migrations (Flyway). Published as minecraft-access-migrations:<tag>; ferraglia runs it once before the app.
+FROM flyway/flyway:11-alpine
+COPY migrations /flyway/sql

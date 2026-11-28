@@ -1,0 +1,29 @@
+{% extends "admin/_layout.html" %}
+{% block heading %}{{ tx('a_nav')['online'] }}{% endblock %}
+{% block body %}
+<p>{{ tx('a_online_now')['one'] if rows | length == 1 else tx('a_online_now')['many'].format(n=rows | length) }}</p>
+<table class="table">
+  <thead><tr><th scope="col">{{ t('a_name') }}</th><th scope="col">{{ t('a_where') }}</th><th scope="col">{{ t('a_since') }}</th><th scope="col">{{ t('a_account') }}</th>{% if user.role == 'admin' %}<th scope="col">{{ t('a_actions') }}</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for o in rows %}
+    <tr><td data-label="{{ t('a_name') }}">{{ o.name }}</td><td data-label="{{ t('a_where') }}">{{ o.world or t('a_waiting_or_lobby') }}</td>
+      <td data-label="{{ t('a_since') }}">{{ ago(o.since) }}</td>
+      <td data-label="{{ t('a_account') }}">{% if o.person_id and user.role == 'admin' %}<a href="{{ url_for('admin.person', pid=o.person_id) }}">{{ o.person_name or ('#%d' % o.person_id) }}</a>{% else %}{{ o.person_name or '—' }}{% endif %}{% if o.status and o.status != 'active' %} ({{ tx('name_state')[o.status] }}){% endif %}</td>
+      {% if user.role == 'admin' %}
+      <td data-label="{{ t('a_actions') }}">
+        <form method="post" action="{{ url_for('admin.online_action', action='kick') }}" class="inline-actions">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="name" value="{{ o.name }}">
+          <button class="btn small" type="submit">{{ t('a_kick_x', name=o.name) }}</button>
+        </form>
+        <form method="post" action="{{ url_for('admin.online_action', action='ban') }}" class="inline-actions" data-confirm="{{ t('a_ban_confirm', name=o.name) }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="name" value="{{ o.name }}">
+          <button class="btn small danger" type="submit">{{ t('a_ban_x', name=o.name) }}</button>
+        </form>
+      </td>
+      {% endif %}</tr>
+  {% else %}
+    <tr><td colspan="{{ 5 if user.role == 'admin' else 4 }}">{{ t('a_nobody_online') }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

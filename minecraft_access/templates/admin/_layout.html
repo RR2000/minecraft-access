@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{% block heading %}{% endblock %} · {{ t('a_panel') }} · {{ t('site_long') }}{% endblock %}
+{% block main %}
+<nav class="subnav" aria-label="{{ t('a_panel') }}">
+  <ul>
+  {% set nav = tx('a_nav') %}
+  {% set items = [('admin.summary', 'summary'), ('admin.requests', 'requests'), ('admin.people', 'people'),
+                  ('admin.worlds', 'worlds'), ('admin.online', 'online'), ('admin.security', 'security'),
+                  ('admin.log_page', 'log'), ('admin.approvers', 'approvers')]
+     if user.role == 'admin' else [('admin.requests', 'requests'), ('admin.online', 'online')] %}
+  {% for ep, key in items %}
+    <li><a href="{{ url_for(ep) }}"{% if request.endpoint == ep %} aria-current="page"{% endif %}>{{ nav[key] }}</a></li>
+  {% endfor %}
+  </ul>
+</nav>
+<h1>{{ self.heading() }}</h1>
+{% block body %}{% endblock %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ t('decide_h', name=r.name) }} · {{ t('site_long') }}{% endblock %}
+{% block main %}
+<h1>{{ t('decide_h', name=r.name) }}</h1>
+<div class="card">
+  <dl class="kv-list">
+    <dt>{{ t('link_kind') }}</dt><dd>{{ t('link_premium') if r.premium else t('link_offline') }} · {{ tx('decide_kind')[r.kind] }}</dd>
+    <dt>{{ t('decide_account') }}</dt><dd>{{ r.person_name or '—' }}{% if user.role == 'admin' and r.email %} ({{ r.email }}){% endif %}</dd>
+    <dt>{{ t('decide_note') }}</dt><dd>{{ r.message or r.note or t('decide_none') }}</dd>
+    <dt>{{ t('decide_names') }}</dt><dd>{% for o in others %}{{ o.name }} ({{ tx('name_state')[o.status] }}){% if not loop.last %}, {% endif %}{% else %}{{ t('decide_none') }}{% endfor %}</dd>
+  </dl>
+  <p class="muted">{{ t('decide_when', when=when(r.created_at)) }}</p>
+</div>
+<h2>{{ t('decide_confirm') }}</h2>
+<form method="post" class="cta">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% if outcome == 'approved' %}
+    <button class="btn primary" type="submit" name="decision" value="approved">{{ t('approve') }}</button>
+    <button class="btn" type="submit" name="decision" value="rejected">{{ t('reject') }}</button>
+  {% else %}
+    <button class="btn danger" type="submit" name="decision" value="rejected">{{ t('reject') }}</button>
+    <button class="btn" type="submit" name="decision" value="approved">{{ t('approve') }}</button>
+  {% endif %}
+</form>
+{% endblock %}

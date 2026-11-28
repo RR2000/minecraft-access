@@ -1,0 +1,28 @@
+{% extends "admin/_layout.html" %}
+{% block heading %}{{ tx('a_nav')['summary'] }}{% endblock %}
+{% block body %}
+{% if alarms %}
+<section class="card ko" aria-labelledby="al-h"><h2 id="al-h" class="h3">{{ t('a_alarms') }}</h2>
+  <ul class="bullets">{% for a in alarms %}<li>{{ a }}</li>{% endfor %}</ul></section>
+{% else %}
+<p class="card ok">{{ t('a_no_alarms') }}</p>
+{% endif %}
+<ul class="stats">
+  <li><a href="{{ url_for('admin.requests') }}"><strong>{{ c.pending }}</strong><span>{{ t('a_stat_pending') }}</span></a></li>
+  <li><a href="{{ url_for('admin.online') }}"><strong>{{ c.online }}</strong><span>{{ t('a_stat_online') }}</span></a></li>
+  <li><a href="{{ url_for('admin.worlds') }}"><strong>{{ c.worlds }}</strong><span>{{ t('a_stat_worlds') }}</span></a></li>
+  <li><a href="{{ url_for('admin.people') }}"><strong>{{ c.active }}</strong><span>{{ t('a_stat_active', n=c.people) }}</span></a></li>
+  <li><a href="{{ url_for('admin.people') }}#unowned"><strong>{{ c.reserved }}</strong><span>{{ t('a_stat_reserved') }}</span></a></li>
+  <li><a href="{{ url_for('admin.security') }}"><strong>{{ c.refused }}</strong><span>{{ t('a_stat_refused') }}</span></a></li>
+</ul>
+<h2>{{ t('a_worlds') }}</h2>
+<ul class="worlds compact">
+{% for w in st.worlds %}
+  <li class="world" data-state="{{ w.status }}"><div class="world-head"><h3>{{ w.title }}</h3>
+    <span class="pill"><span class="dot" aria-hidden="true"></span>{{ tx('world_state')[w.status] }}{% if w.players %} · {{ w.players }}{% endif %}</span></div></li>
+{% endfor %}
+</ul>
+<h2>{{ t('a_latest_events') }}</h2>
+{% include "admin/_events.html" %}
+<p><a href="{{ url_for('admin.log_page') }}">{{ t('a_full_log') }}</a></p>
+{% endblock %}

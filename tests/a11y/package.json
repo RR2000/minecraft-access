@@ -1,0 +1,10 @@
+{
+  "name": "minecraft-access-a11y",
+  "private": true,
+  "type": "module",
+  "description": "Accessibility check of minecraft-access (CI only)",
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "playwright": "1.65.1"
+  }
+}

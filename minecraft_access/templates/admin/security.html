@@ -1,0 +1,28 @@
+{% extends "admin/_layout.html" %}
+{% block heading %}{{ tx('a_nav')['security'] }}{% endblock %}
+{% block body %}
+<p>{{ t('a_security_lead') }}</p>
+<h2>{{ t('a_bursts_h') }}</h2>
+<p>{{ t('a_bursts_lead', n=threshold, ha=tx('a_ha_on') if ha else tx('a_ha_off')) }}</p>
+{% if bursts %}
+<table class="table">
+  <thead><tr><th scope="col">{{ t('a_per') }}</th><th scope="col">{{ t('a_who') }}</th><th scope="col">{{ t('a_count') }}</th><th scope="col">{{ t('a_last') }}</th></tr></thead>
+  <tbody>{% for b in bursts %}<tr><td data-label="{{ t('a_per') }}">{{ b.by }}</td><td data-label="{{ t('a_who') }}"><code>{{ b.who }}</code></td><td data-label="{{ t('a_count') }}">{{ b.n }}</td><td data-label="{{ t('a_last') }}">{{ when(b.last) }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="card ok">{{ t('a_no_bursts') }}</p>{% endif %}
+<form method="post" action="{{ url_for('admin.security_test') }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <button class="btn" type="submit">{{ t('a_ha_test') }}</button></form>
+<h2>{{ t('a_by_reason') }}</h2>
+<ul class="bullets">{% for r in by_reason %}<li><code>{{ r.reason }}</code>: {{ r.n }}</li>{% else %}<li>{{ t('a_no_refusals') }}</li>{% endfor %}</ul>
+<h2>{{ t('a_latest_refusals') }}</h2>
+<table class="table">
+  <thead><tr><th scope="col">{{ t('a_when') }}</th><th scope="col">{{ t('a_name') }}</th><th scope="col">{{ t('a_reason') }}</th><th scope="col">{{ t('a_source') }}</th></tr></thead>
+  <tbody>
+  {% for r in recent %}
+    <tr><td data-label="{{ t('a_when') }}">{{ when(r.at) }}</td><td data-label="{{ t('a_name') }}">{{ r.name or '—' }}</td><td data-label="{{ t('a_reason') }}"><code>{{ r.reason }}</code></td><td data-label="{{ t('a_source') }}"><code>{{ r.source or '—' }}</code></td></tr>
+  {% else %}
+    <tr><td colspan="4">{{ t('a_nothing') }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

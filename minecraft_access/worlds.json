@@ -1,0 +1,40 @@
+{
+  "worlds": [
+    {
+      "name": "sbambapuncs",
+      "title": "Sbambapuncs",
+      "en": "Survival, hard difficulty.",
+      "it": "Sopravvivenza, difficolta' difficile."
+    },
+    {
+      "name": "val-di-susa",
+      "title": "Val di Susa",
+      "en": "Survival, normal difficulty.",
+      "it": "Sopravvivenza, difficolta' normale."
+    },
+    {
+      "name": "beirut",
+      "title": "Beirut",
+      "en": "Survival, easy difficulty.",
+      "it": "Sopravvivenza, difficolta' facile."
+    },
+    {
+      "name": "vecchia-lobby",
+      "title": "Vecchia lobby",
+      "en": "The old lobby, now a world like the others.",
+      "it": "La lobby di prima: ora e' un mondo come gli altri."
+    },
+    {
+      "name": "raoul-server",
+      "title": "Raoul's Minecraft Server",
+      "en": "The big world from 2023-2025, hard. Playable again.",
+      "it": "Il mondo grande del 2023-2025, difficile. Tornato giocabile."
+    },
+    {
+      "name": "small-pps",
+      "title": "Small PPs Server",
+      "en": "The summer 2023 world, normal. Playable again.",
+      "it": "Il mondo dell'estate 2023, normale. Tornato giocabile."
+    }
+  ]
+}
