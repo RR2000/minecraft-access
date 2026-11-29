@@ -29,7 +29,8 @@ EN = {
     "home_lead": "A server for friends: one address, one lobby and several worlds that sleep when nobody plays and "
                  "wake up when you arrive.",
     "address": "Address",
-    "address_hint": "Any other <code>*.raoulrondinella.dev</code> name works too.",
+    "address_hint": "Default port, nothing to add. Any other <code>*.raoulrondinella.dev</code> name leads to the same "
+                    "place.",
     "copy": "Copy",
     "copied": "Copied",
     "version": "Version",
@@ -41,7 +42,7 @@ EN = {
     "how_h": "How to join",
     "how": [
         "Open <strong>Minecraft Java Edition</strong>: <em>Multiplayer</em> &rsaquo; <em>Add Server</em>, address "
-        "<code>lobby.raoulrondinella.dev</code>. In the launcher pick the version shown above.",
+        "<code>{address}</code> (the default port: just the name). In the launcher pick the version shown above.",
         "The first time you land in a <strong>waiting room</strong>: a link shows up in the chat. Click it (or copy "
         "it into your phone's browser): this site opens.",
         "<strong>Sign in</strong> with your raoulrondinella.dev account, or <strong>create one</strong>, and link your "
@@ -437,7 +438,8 @@ IT = {
     "home_lead": "Un server per gli amici: un indirizzo solo, una lobby e tanti mondi che dormono quando nessuno gioca "
                  "e si svegliano quando arrivi.",
     "address": "Indirizzo",
-    "address_hint": "Va bene anche qualunque altro nome <code>*.raoulrondinella.dev</code>.",
+    "address_hint": "Porta di default, niente da aggiungere. Qualunque altro nome <code>*.raoulrondinella.dev</code> "
+                    "porta nello stesso posto.",
     "copy": "Copia",
     "copied": "Copiato",
     "version": "Versione",
@@ -449,7 +451,7 @@ IT = {
     "how_h": "Come si entra",
     "how": [
         "Apri <strong>Minecraft Java Edition</strong>: <em>Multigiocatore</em> &rsaquo; <em>Aggiungi server</em>, "
-        "indirizzo <code>lobby.raoulrondinella.dev</code>. Nel launcher scegli la versione scritta qui sopra.",
+        "indirizzo <code>{address}</code> (porta di default: basta il nome). Nel launcher scegli la versione scritta qui sopra.",
         "La prima volta finisci in una <strong>sala d'attesa</strong>: in chat compare un link. Cliccalo (oppure "
         "copialo nel browser del telefono): si apre questo sito.",
         "<strong>Entra</strong> con il tuo account raoulrondinella.dev, oppure <strong>creane uno</strong>, e collega "

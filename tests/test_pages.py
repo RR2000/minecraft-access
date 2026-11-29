@@ -3,7 +3,8 @@ from tests.conftest import BASE
 
 def test_language(browser):
     en = browser.get("/", headers={"Accept-Language": "en-US"}).get_data(as_text=True)
-    assert 'lang="en"' in en and "How to join" in en and "lobby.raoulrondinella.dev" in en
+    assert 'lang="en"' in en and "How to join" in en and '<code id="addr">raoulrondinella.dev</code>' in en
+    assert "<code>raoulrondinella.dev</code> (the default port" in en and "{address}" not in en
     it = browser.get("/", headers={"Accept-Language": "it-IT,it;q=0.9"}).get_data(as_text=True)
     assert 'lang="it"' in it and "Come si entra" in it
     other = browser.get("/", headers={"Accept-Language": "de-DE"}).get_data(as_text=True)

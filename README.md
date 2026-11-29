@@ -21,7 +21,8 @@ three small scripts (copy buttons, theme switch, confirmations), the pages work 
 
 ## How joining works
 
-1. The player joins `lobby.raoulrondinella.dev` (any `*.raoulrondinella.dev` name works) and lands in a waiting room.
+1. The player joins `raoulrondinella.dev` (default port 25565; any other `*.raoulrondinella.dev` name leads to the same
+   place: the proxy ignores the name) and lands in a waiting room.
    The plugin signs a link (below, "Game link") and shows it in the chat.
 2. The link opens `/c/<token>`: the player signs in (or creates an account: "Create an account" uses the Zitadel
    organisation where sign-up is open) and confirms "link <name> to your account". Offline players choose a game
@@ -51,7 +52,7 @@ From the site, "Add a name" only explains the same path: join the server with th
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | mail (Brevo, STARTTLS); empty password = no mail |
 | `MC_MAIL_FROM`, `MC_MAIL_FROM_NAME` | sender, default `noreply@raoulrondinella.dev`, "Minecraft · raoulrondinella.dev" |
 | `MC_HA_WEBHOOK_BASE`, `MC_HA_WEBHOOK_ID` | Home Assistant webhook for alarms and new requests; empty id = off |
-| `MC_SERVER_ADDRESS` | address shown on the pages, default `lobby.raoulrondinella.dev` |
+| `MC_SERVER_ADDRESS` | address shown on the pages, default `raoulrondinella.dev` (port 25565, never written) |
 | `MC_ENV_LABEL` | non-empty = a "test environment" banner on every page (develop) |
 | `MC_PLUGIN_PORT`, `MC_PLUGIN_NETS` | port of the plugin API (8081) and the networks it accepts (private ranges) |
 | `MC_BURST_THRESHOLD`, `MC_SESSION_HOURS` | refused logins in 10 minutes that make a burst (10); session length (12 h) |

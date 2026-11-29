@@ -16,7 +16,7 @@ def load(env=None):
     c = {
         "BASE_URL": e.get("MC_BASE_URL", "https://minecraft.raoulrondinella.dev").rstrip("/"),
         "ENV_LABEL": e.get("MC_ENV_LABEL", ""),
-        "SERVER_ADDRESS": e.get("MC_SERVER_ADDRESS", "lobby.raoulrondinella.dev"),
+        "SERVER_ADDRESS": e.get("MC_SERVER_ADDRESS", "raoulrondinella.dev"),
         "CORS_ORIGIN": e.get("MC_CORS_ORIGIN", "https://raoulrondinella.dev"),
         "SESSION_KEY": e.get("MC_SESSION_KEY", ""),
         "SIGNING_KEY": e.get("MC_SIGNING_KEY", ""),
