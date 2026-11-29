@@ -7,8 +7,10 @@ Players sign in with the single sign-on of raoulrondinella.dev (Zitadel, OpenID 
 Minecraft names to their account and wait for an approver to say yes. The Velocity plugin `minecraft-gate` asks this
 app who may join, reports the state of the worlds and runs the commands of the admin panel.
 
-- Pages in English with an Italian translation, made for phones, light and dark theme: how to join, the worlds with
-  their state (online, asleep, waking up in ~40 s), "My Minecraft accounts", rules, privacy, FAQ.
+- Pages in English with an Italian translation, made for phones, light and dark theme. The home page is enough on
+  its own, without signing in: the address `raoulrondinella.dev` with a copy button, the state of the lobby and of
+  each world (online, asleep, waking up in ~40 s; players only as a number), how to join step by step, sign-in and
+  "Create an account". Then "My Minecraft accounts", rules, privacy, FAQ.
 - Panel for the admin: summary and alarms, requests, people and names (suspend, unlink, reset the game password with
   a link, merge two people, operator yes or no, reserved names), worlds (wake up, sleep, back up now), who is online
   (kick, ban), security (refused logins, bursts, Home Assistant alarm), log, approvers.
@@ -21,17 +23,31 @@ three small scripts (copy buttons, theme switch, confirmations), the pages work 
 
 ## How joining works
 
-1. The player joins `raoulrondinella.dev` (default port 25565; any other `*.raoulrondinella.dev` name leads to the same
-   place: the proxy ignores the name) and lands in a waiting room.
-   The plugin signs a link (below, "Game link") and shows it in the chat.
-2. The link opens `/c/<token>`: the player signs in (or creates an account: "Create an account" uses the Zitadel
-   organisation where sign-up is open) and confirms "link <name> to your account". Offline players choose a game
-   password here; it is stored only as a BCrypt hash, in the format LibreLogin reads. People the approvers don't know
-   yet get a "who are you?" line.
-3. The request goes by mail to every approver. Names of the old crowd are reserved: linking one is a *claim* that an
-   approver confirms (same name, same offline UUID: inventory and builds are still there).
-4. On approval the name becomes active, the plugin gets it at its next poll (with the hash) and a `lobby` command moves
-   the player from the waiting room to the lobby. The player also gets an e-mail.
+For the player, step by step (the home page says the same, in English and Italian):
+
+1. **Add the server.** Minecraft Java Edition > *Multiplayer* > *Add Server*, address `raoulrondinella.dev` (default
+   port; any other `*.raoulrondinella.dev` name leads to the same place: the proxy ignores the name).
+2. **Waiting room and link.** The first time you land in a waiting room. The chat shows *Click here to request
+   access*: a link signed by the plugin (below, "Game link"), valid 15 minutes, a new one at every join. Click it, or
+   copy it into a phone's browser.
+3. **Sign in or create an account.** The link opens `/c/<token>`. Sign in with the single sign-on of
+   raoulrondinella.dev, or create an account ("Create an account" uses the Zitadel organisation where sign-up is
+   open). Either button, the one in the header too: after the sign-in you are back on the link.
+4. **Confirm.** Press *Link &lt;name&gt;*. Offline players choose a game password here (stored only as a BCrypt hash, in
+   the format LibreLogin reads); people the approvers don't know yet get a "who are you?" line. The page says
+   *Request sent: go back to Minecraft and wait*, and within ~10 seconds the chat says *Request sent, waiting for
+   approval*.
+5. **Wait: you get in by yourself.** An approver says yes (panel or mail). The name becomes active, the plugin gets it
+   at its next poll (with the hash) and a `lobby` command moves the player from the waiting room to the lobby
+   (offline: "type /login"). The admin's own names (`MC_ADMIN_EMAILS`) need nobody: active at once.
+6. **If you leave first.** The waiting room keeps a player 5 minutes; the disconnect says the request is waiting.
+   The request stays: join again once it is approved (*My Minecraft accounts* shows it).
+
+Mails go out only where SMTP is configured (prod): every approver gets one per request (with links that work only
+for them), the player gets one when the request is approved or refused. Without SMTP (develop) the pages promise no
+mail and point to *My Minecraft accounts*; approvers see a "Requests waiting for approval: N" bar on every page and
+the panel. Names of the old crowd are reserved: linking one is a *claim* that an approver confirms (same name, same
+offline UUID: inventory and builds are still there).
 
 From the site, "Add a name" only explains the same path: join the server with that name and click the link.
 
@@ -67,8 +83,10 @@ Zitadel app: web application, authorization code with PKCE, redirect `<base>/aut
 
 - Cookies `__Host-` (Secure, HttpOnly, SameSite=Lax, path `/`), signed with `MC_SESSION_KEY`; sessions in Postgres
   (only the SHA-256 of the token), 12 hours, deleted at sign-out (which also ends the Zitadel session).
-- CSRF token on every form, `Origin` checked; strict CSP (no inline scripts or styles), `frame-ancestors 'none'`,
-  `nosniff`, `no-referrer`, COOP/CORP, `no-store` on pages.
+- CSRF token on every form, `Origin` checked (a foreign one or `null` is refused); strict CSP (no inline scripts or
+  styles), `frame-ancestors 'none'`, `nosniff`, COOP/CORP, `no-store` on pages. `Referrer-Policy: same-origin`, not
+  `no-referrer`: with `no-referrer` browsers send `Origin: null` on the site's own form POSTs and every form would be
+  refused (it happened on develop; `tests/a11y/flow.mjs` catches it).
 - Limits per address in memory (sign-in, links, forms), on top of the ones of the reverse proxy.
 - No personal data in the logs: no access log, no addresses, no e-mails, no tokens. Refused logins keep a keyed
   fingerprint of the address, never the address. Game passwords never leave the request that sets them, except as a
@@ -181,8 +199,11 @@ ruff check .
 ```
 
 The tests run the real app against Postgres with a fake OpenID provider (`tests/fake_idp.py`). The CI also runs
-Flyway, then `tests/a11y` (axe-core with Playwright on every page, light and dark, phone and desktop, English and
-Italian, no horizontal scroll; screenshots as an artifact).
+Flyway, then `tests/a11y`: `flow.mjs`, the whole player flow in real browsers (Chromium and WebKit, over https with
+a self-signed certificate: game link, sign-in from the header and from the page, back on the link, confirm with the
+form, sign out, approval from the panel; every POST is a real form submission, so the Origin the browsers send is
+tested), and `check.mjs` (axe-core on every page, light and dark, phone and desktop, English and Italian, no
+horizontal scroll; screenshots as an artifact).
 
 ## Deploy
 

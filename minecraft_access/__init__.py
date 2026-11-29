@@ -10,7 +10,7 @@ from markupsafe import Markup, escape
 from werkzeug.exceptions import HTTPException
 
 from . import config as config_mod
-from . import db
+from . import db, notify
 from .security import LANG_COOKIE, csrf_token, load_user, security_headers
 from .texts import TEXTS
 
@@ -76,9 +76,13 @@ def create_app(cfg=None):
     def ctx():
         flashes = [(Markup(g.t[m]) if c != "raw" and m in g.t else m) for c, m in
                    get_flashed_messages(with_categories=True)]
-        return {"t": t, "tx": lambda k: g.t[k], "lang": g.lang, "user": g.get("user"), "csrf": csrf_token(),
+        user = g.get("user")
+        pending = 0
+        if user and user["role"]:
+            pending = db.one("SELECT count(*) AS n FROM requests WHERE status = 'pending'")["n"]
+        return {"t": t, "tx": lambda k: g.t[k], "lang": g.lang, "user": user, "csrf": csrf_token(),
                 "when": when, "ago": ago, "env_label": cfg["ENV_LABEL"], "flashes": flashes,
-                "base_url": cfg["BASE_URL"]}
+                "base_url": cfg["BASE_URL"], "mail_on": notify.enabled(cfg), "pending_requests": pending}
 
     @app.errorhandler(HTTPException)
     def http_error(e):

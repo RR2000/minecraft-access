@@ -32,6 +32,11 @@ def _send(cfg, to, subject, body):
         log.warning("mail not sent: %s", type(e).__name__)
 
 
+def enabled(cfg):
+    """True if mails really leave (SMTP configured, or the tests' outbox): the pages promise mails only then."""
+    return outbox is not None or bool(cfg["SMTP_HOST"] and cfg["SMTP_PASSWORD"])
+
+
 def mail(cfg, to, subject, body):
     if not to:
         return

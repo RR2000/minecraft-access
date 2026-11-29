@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request, url_for
 
-from . import db, game, oidc, service
+from . import db, game, notify, oidc, service
 from .security import (LANG_COOKIE, LOGIN_COOKIE, SESSION_COOKIE, check_csrf, clear_cookie, create_session,
                        end_session, get_login_state, limit, login_required, put_login_state)
 from .texts import TEXTS
@@ -42,6 +42,7 @@ def world_states():
     versions = [w["version"] for w in out if w["version"]]
     version = max(set(versions), key=versions.count) if versions else None
     return {"worlds": out, "lobby": "online" if fresh else "?", "version": version,
+            "online": proxy["players"] if (proxy and fresh) else 0,
             "updated_at": proxy["updated_at"] if proxy else None, "fresh": fresh}
 
 
@@ -205,9 +206,15 @@ def game_link(token):
         return render_template("link.html", **ctx), 400
     outcome, _ = service.link_name(g.user, claims, game.link_hash(token), password, message)
     if outcome in ("requested", "active"):
-        heading, text = ("done_h", "done") if outcome == "requested" else ("done_active_h", "done_active")
-        return render_template("message.html", heading=heading, text=text, name=name, ok=True,
-                               extra=None if claims["premium"] else "done_offline", account_link=True)
+        if outcome == "requested":
+            heading, text = "done_h", "done"
+            extras = ["done_mail" if notify.enabled(cfg()) else "done_nomail"]
+        else:
+            heading, text, extras = "done_active_h", "done_active", []
+        if not claims["premium"]:
+            extras.append("done_offline")
+        return render_template("message.html", heading=heading, text=text, name=name, ok=True, extras=extras,
+                               account_link=True)
     if outcome == "used":
         return render_template("message.html", heading="link_used_h", text="link_used", ok=False), 410
     ctx["status"] = outcome
