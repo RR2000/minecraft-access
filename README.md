@@ -49,6 +49,19 @@ mail and point to *My Minecraft accounts*; approvers see a "Requests waiting for
 the panel. Names of the old crowd are reserved: linking one is a *claim* that an approver confirms (same name, same
 offline UUID: inventory and builds are still there).
 
+Reserving names (panel, *People* > *Reserve names*, or the command below) says their account type: original
+(Microsoft) or offline. The plugin keeps an offline reserved name offline in LibreLogin before anyone joins with it,
+so an old friend without a Microsoft account is never asked for one even if a Microsoft account with the same name
+exists. Original and offline names are reserved separately; a reserved name nobody has claimed yet can be reserved
+again with the other type. The same from the host, inside the app container:
+
+```
+docker exec <container of minecraft_web> flask --app minecraft_access.wsgi reserve-names [--premium] [--operator] NAME...
+```
+
+`--operator` marks the name as operator for when the admin claims it (the admin's own claims are active at once);
+anyone else's claim drops it.
+
 From the site, "Add a name" only explains the same path: join the server with that name and click the link.
 
 ## Configuration
@@ -125,6 +138,10 @@ and ask for what changed after it. Names are never deleted: a name that loses ac
   hash split the way LibreLogin stores it (`CryptoUtil.convertFromBCryptRaw`: algo `BCrypt-2A`, `salt` = the 22
   characters, `hash` = `<cost>$<31 characters>`). Write it into LibreLogin when it changes (`version` moves); LibreLogin
   checks `/login` against it with its BCrypt-2A provider.
+- `premium`: the account type. For a `reserved` name it is the type the admin gave at the reservation: `false` =
+  offline, so the plugin creates the offline LibreLogin account before the join (otherwise LibreLogin, finding a
+  Mojang account with the same name, would ask the offline player for it). After a claim it is the type of the client
+  that claimed it.
 - `operator`: give or take operator status.
 - Names are unique without case, like LibreLogin and the whitelist.
 

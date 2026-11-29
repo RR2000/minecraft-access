@@ -59,6 +59,53 @@ def test_reserve_and_release(make_browser):
     assert sql("SELECT status FROM names WHERE id = %s", (nid,)) == [("rejected",)]
 
 
+def test_reserve_with_the_account_type(make_browser, plugin):
+    a = admin(make_browser)
+    a.post("/admin/reserve", {"names": "Orig1 Orig2", "premium": "1"})
+    a.post("/admin/reserve", {"names": "Offl1"})
+    assert sql("SELECT name, premium, status FROM names ORDER BY name") == [
+        ("Offl1", False, "reserved"), ("Orig1", True, "reserved"), ("Orig2", True, "reserved")]
+    # the plugin sees the type of a reserved name: it keeps offline names offline in LibreLogin
+    got = {n["name"]: (n["premium"], n["status"], n["active"]) for n in plugin.get("/api/plugin/names").get_json()["names"]}
+    assert got == {"Offl1": (False, "reserved", False), "Orig1": (True, "reserved", False),
+                   "Orig2": (True, "reserved", False)}
+    # a reserved name nobody claimed takes the new type; a claimed one stays as it is
+    a.post("/admin/reserve", {"names": "Orig2"})
+    assert sql("SELECT premium FROM names WHERE name = 'Orig2'") == [(False,)]
+    page = a.get("/admin/people").get_data(as_text=True)
+    assert "Original" in page and "Offline" in page and 'name="premium"' in page
+
+
+def test_reserve_names_command(app):
+    from minecraft_access import service
+    r = app.test_cli_runner().invoke(args=["reserve-names", "--premium", "--operator", "Boss_1"])
+    assert r.exit_code == 0, r.output
+    assert "reserved 1" in r.output
+    r = app.test_cli_runner().invoke(args=["reserve-names", "Friend_1", "bad!name"])
+    assert r.exit_code != 0 and "bad!name" in r.output
+    assert sql("SELECT name, premium, operator, status FROM names") == [("Boss_1", True, True, "reserved")]
+    # the same names again: nothing changes; another type: updated
+    assert service.reserve_names(["Boss_1"], True, True) == (0, 0, 1)
+    assert service.reserve_names(["boss_1", "Friend_1"], False) == (1, 1, 0)
+    assert sql("SELECT name, premium, operator FROM names ORDER BY name") == [
+        ("Boss_1", False, False), ("Friend_1", False, False)]
+
+
+def test_operator_of_a_reservation_survives_only_the_admin_claim(make_browser, plugin):
+    from minecraft_access import service
+    service.reserve_names(["Boss_1", "Friend_1"], False, operator=True)
+    for name, sub, email in (("Boss_1", "raoul", "raoul@example.invalid"), ("Friend_1", "p", "player@example.invalid")):
+        b = make_browser()
+        path = "/c/" + game.make_link_token(LINK_KEY, name, False)
+        b.login(sub=sub, email=email, name="X", next_path=path)
+        b.post(path, {"password": PW, "password2": PW})
+    # the admin's own claim: active at once, operator kept; anyone else: waits, operator dropped
+    assert sql("SELECT name, status, operator FROM names ORDER BY name") == [
+        ("Boss_1", "active", True), ("Friend_1", "requested", False)]
+    got = {n["name"]: n["operator"] for n in plugin.get("/api/plugin/names").get_json()["names"]}
+    assert got == {"Boss_1": True, "Friend_1": False}
+
+
 def test_suspend_reactivate_operator_unlink(make_browser, plugin):
     a = admin(make_browser)
     player_with_name(make_browser)
