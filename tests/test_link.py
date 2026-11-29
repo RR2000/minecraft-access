@@ -105,6 +105,36 @@ def test_name_of_someone_else(make_browser):
     assert "waiting for approval" in a.get(link("Friend_1")).get_data(as_text=True)
 
 
+def test_after_the_confirm_the_page_says_what_to_do(browser, monkeypatch):
+    path = link("ProPlayer", premium=True)
+    browser.login(next_path=path)
+    page = browser.post(path, {}).get_data(as_text=True)
+    assert "Go back to" in page and "moved in automatically" in page and "you get an e-mail" in page
+    # no mail configured (develop): no promise of a mail
+    from minecraft_access import notify
+    monkeypatch.setattr(notify, "outbox", None)
+    path2 = link("ProPlayer2", premium=True)
+    page = browser.post(path2, {}).get_data(as_text=True)
+    assert "No e-mail from this server" in page and "you get an e-mail" not in page
+    assert "you get an e-mail" not in browser.get("/").get_data(as_text=True)
+    # the link page of a name already waiting says the same
+    again = browser.get(link("ProPlayer", premium=True)).get_data(as_text=True)
+    assert "waiting for approval" in again and "No e-mail from this server" in again
+
+
+def test_approvers_see_the_pending_requests_everywhere(make_browser):
+    add_approvers()
+    player = make_browser()
+    path = link("ProPlayer", premium=True)
+    player.login(next_path=path)
+    player.post(path, {})
+    admin = make_browser()
+    admin.login(sub="raoul", email="raoul@example.invalid")
+    page = admin.get("/account").get_data(as_text=True)
+    assert "Requests waiting for approval: <strong>1</strong>" in page and 'href="/admin/requests"' in page
+    assert "Requests waiting for approval" not in player.get("/account").get_data(as_text=True)
+
+
 def test_admin_own_name_is_active_at_once(make_browser):
     add_approvers()
     b = make_browser()
@@ -115,6 +145,8 @@ def test_admin_own_name_is_active_at_once(make_browser):
     assert sql("SELECT status FROM names") == [("active",)]
     assert sql("SELECT status FROM requests") == [("approved",)]
     assert not mails_to("helper@example.invalid")
+    page = b.get("/account").get_data(as_text=True)
+    assert "Requests waiting for approval" not in page
 
 
 def test_cancel_request(browser):

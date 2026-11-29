@@ -9,6 +9,7 @@ EN = {
     "nav_account": "My accounts",
     "nav_admin": "Panel",
     "nav_requests": "Requests",
+    "pending_banner": "Requests waiting for approval: <strong>{n}</strong>. Open them",
     "lang_other": "Italiano",
     "lang_other_code": "it",
     "theme_auto": "Theme: automatic",
@@ -43,16 +44,22 @@ EN = {
     "how": [
         "Open <strong>Minecraft Java Edition</strong>: <em>Multiplayer</em> &rsaquo; <em>Add Server</em>, address "
         "<code>{address}</code> (the default port: just the name). In the launcher pick the version shown above.",
-        "The first time you land in a <strong>waiting room</strong>: a link shows up in the chat. Click it (or copy "
-        "it into your phone's browser): this site opens.",
-        "<strong>Sign in</strong> with your raoulrondinella.dev account, or <strong>create one</strong>, and link your "
-        "name. If you play without a Microsoft account (offline) choose a game password.",
-        "An approver (Raoul or a friend he trusts) says yes. If you are still in the waiting room you are taken to "
-        "the lobby automatically; you also get an e-mail.",
+        "The first time you land in a <strong>waiting room</strong>: the chat shows <em>Click here to request "
+        "access</em>. Click it (or copy the link into your phone's browser): this site opens.",
+        "<strong>Sign in</strong> with your raoulrondinella.dev account, or <strong>create one</strong>: afterwards "
+        "you are back on the link by yourself. If you play without a Microsoft account (offline) choose a game "
+        "password.",
+        "Press <strong>Link &lt;your name&gt;</strong>. The page says <em>Request sent</em>, the chat says "
+        "<em>Request sent, waiting for approval</em>.",
+        "Go back to the game and <strong>wait</strong>: when an approver (Raoul or a friend he trusts) says yes you "
+        "are moved to the lobby automatically. The waiting room keeps you for 5 minutes: if you leave first, join "
+        "again once it is approved {after}.",
         "In the lobby type <code>/server</code> and click a world. If it is asleep, wait: it wakes up in about 40 "
         "seconds and takes you in.",
         "Offline, from then on: <code>/login &lt;game password&gt;</code>. Back to the lobby: <code>/server lobby</code>.",
     ],
+    "how_after_mail": "(you get an e-mail)",
+    "how_after_nomail": "(<em>My Minecraft accounts</em> on this site shows it)",
     "worlds_h": "The worlds",
     "worlds_lead": "Each world sleeps after 10 minutes without players and wakes up when someone picks it from the "
                    "lobby, in about 40 seconds (a few minutes the first time after a new Minecraft version).",
@@ -105,10 +112,15 @@ EN = {
     "link_mine_active": "<strong>{name}</strong> is already linked to your account and active: go ahead and join.",
     "link_mine_pending": "<strong>{name}</strong> is already linked to your account and waiting for approval.",
     "done_h": "Request sent",
-    "done": "<strong>{name}</strong> is linked to your account. Now an approver has to say yes: if you are still in "
-            "the waiting room you are taken to the lobby automatically, and you get an e-mail.",
+    "done": "<strong>{name}</strong> is linked to your account and the request is sent. <strong>Go back to "
+            "Minecraft and wait</strong>: as soon as an approver says yes you are moved in automatically (the "
+            "waiting room keeps you for 5 minutes).",
+    "done_mail": "If you leave the game, you get an e-mail when it is approved: then just join again.",
+    "done_nomail": "If you leave the game, join again later: <em>My Minecraft accounts</em> on this site shows when "
+                   "it is approved. No e-mail from this server.",
     "done_active_h": "Done",
-    "done_active": "<strong>{name}</strong> is active: go ahead and join.",
+    "done_active": "<strong>{name}</strong> is active. Go back to Minecraft: if you are still in the waiting room you "
+                   "are moved to the lobby in a few seconds, otherwise just join again.",
     "done_offline": "Next time you join, type <code>/login &lt;game password&gt;</code>.",
 
     # my accounts
@@ -189,6 +201,8 @@ EN = {
          "again: the link lasts 15 minutes and a new one comes at every join."),
         ("I clicked the link but it opened on the wrong computer.", "Copy it and open it wherever you like (your phone "
          "too): it works until you use it, 15 minutes at most."),
+        ("I confirmed but left the game before the approval.", "Nothing is lost: the request stays. Join again "
+         "once it is approved: <em>My Minecraft accounts</em> on this site shows it."),
         ("Original or offline?", "Original: you bought Minecraft and sign in with a Microsoft account, the server "
          "checks it by itself. Offline: you use a launcher without an account; your game password protects your name."),
         ("I forgot my game password.", "If you are signed in here: <em>My accounts</em> &rsaquo; <em>Change the game "
@@ -419,6 +433,7 @@ IT = {
     "nav_account": "I miei account",
     "nav_admin": "Pannello",
     "nav_requests": "Richieste",
+    "pending_banner": "Richieste in attesa di approvazione: <strong>{n}</strong>. Aprile",
     "lang_other": "English",
     "lang_other_code": "en",
     "theme_auto": "Tema: automatico",
@@ -452,17 +467,22 @@ IT = {
     "how": [
         "Apri <strong>Minecraft Java Edition</strong>: <em>Multigiocatore</em> &rsaquo; <em>Aggiungi server</em>, "
         "indirizzo <code>{address}</code> (porta di default: basta il nome). Nel launcher scegli la versione scritta qui sopra.",
-        "La prima volta finisci in una <strong>sala d'attesa</strong>: in chat compare un link. Cliccalo (oppure "
-        "copialo nel browser del telefono): si apre questo sito.",
-        "<strong>Entra</strong> con il tuo account raoulrondinella.dev, oppure <strong>creane uno</strong>, e collega "
-        "il tuo nome. Se giochi senza account Microsoft (offline) scegli una password di gioco.",
-        "Un approvatore (Raoul o un amico di cui si fida) dice di sì. Se sei ancora in sala d'attesa vieni portato "
-        "nella lobby da solo; ti arriva anche una mail.",
+        "La prima volta finisci in una <strong>sala d'attesa</strong>: in chat compare <em>Clicca qui per chiedere "
+        "l'accesso</em>. Cliccalo (oppure copia il link nel browser del telefono): si apre questo sito.",
+        "<strong>Entra</strong> con il tuo account raoulrondinella.dev, oppure <strong>creane uno</strong>: dopo "
+        "torni da solo sul link. Se giochi senza account Microsoft (offline) scegli una password di gioco.",
+        "Premi <strong>Collega &lt;il tuo nome&gt;</strong>. La pagina dice <em>Richiesta inviata</em>, la chat dice "
+        "<em>Richiesta inviata, in attesa di approvazione</em>.",
+        "Torna nel gioco e <strong>aspetta</strong>: quando un approvatore (Raoul o un amico di cui si fida) dice di "
+        "sì vieni portato nella lobby da solo. La sala d'attesa ti tiene 5 minuti: se esci prima, rientra quando è "
+        "approvata {after}.",
         "Nella lobby scrivi <code>/server</code> e clicca un mondo. Se il mondo dorme, aspetta: si sveglia in circa "
         "40 secondi e ti porta dentro.",
         "Offline, dalle volte dopo: <code>/login &lt;password di gioco&gt;</code>. Per tornare in lobby: "
         "<code>/server lobby</code>.",
     ],
+    "how_after_mail": "(ti arriva una mail)",
+    "how_after_nomail": "(lo vedi in <em>I miei account Minecraft</em> su questo sito)",
     "worlds_h": "I mondi",
     "worlds_lead": "Ogni mondo dorme quando è vuoto da 10 minuti e si sveglia quando qualcuno lo sceglie dalla lobby, "
                    "in circa 40 secondi (qualche minuto la prima volta dopo una versione nuova di Minecraft).",
@@ -513,10 +533,15 @@ IT = {
     "link_mine_active": "<strong>{name}</strong> è già collegato al tuo account ed è attivo: entra pure.",
     "link_mine_pending": "<strong>{name}</strong> è già collegato al tuo account e aspetta l'approvazione.",
     "done_h": "Richiesta inviata",
-    "done": "<strong>{name}</strong> è collegato al tuo account. Ora un approvatore deve dire di sì: se sei ancora "
-            "nella sala d'attesa ti portiamo nella lobby da soli, e ti arriva una mail.",
+    "done": "<strong>{name}</strong> è collegato al tuo account e la richiesta è partita. <strong>Torna su "
+            "Minecraft e aspetta</strong>: appena un approvatore dice di sì entri da solo (la sala d'attesa ti tiene "
+            "5 minuti).",
+    "done_mail": "Se esci dal gioco, ti arriva una mail quando è approvata: poi rientra e basta.",
+    "done_nomail": "Se esci dal gioco, rientra più tardi: in <em>I miei account Minecraft</em> su questo sito vedi "
+                   "quando è approvata. Questo server non manda mail.",
     "done_active_h": "Fatto",
-    "done_active": "<strong>{name}</strong> è attivo: entra pure.",
+    "done_active": "<strong>{name}</strong> è attivo. Torna su Minecraft: se sei ancora nella sala d'attesa vieni "
+                   "portato in lobby in pochi secondi, altrimenti rientra e basta.",
     "done_offline": "Al prossimo ingresso scrivi <code>/login &lt;password di gioco&gt;</code>.",
 
     "account_h": "I miei account Minecraft",
@@ -593,6 +618,8 @@ IT = {
          "minuti e ne arriva uno nuovo a ogni ingresso."),
         ("Ho cliccato il link ma si apre sul computer sbagliato.", "Copialo e aprilo dove vuoi (anche dal telefono): "
          "vale finché non lo usi, al massimo 15 minuti."),
+        ("Ho confermato ma sono uscito dal gioco prima dell'approvazione.", "Non si perde niente: la richiesta "
+         "resta. Rientra quando è approvata: lo vedi in <em>I miei account Minecraft</em> su questo sito."),
         ("Originale o offline?", "Originale: hai comprato Minecraft e entri con l'account Microsoft, il server lo "
          "verifica da solo. Offline: usi un launcher senza account; il tuo nome lo protegge la password di gioco."),
         ("Ho dimenticato la password di gioco.", "Se sei entrato qui: <em>I miei account</em> &rsaquo; <em>Cambia la "

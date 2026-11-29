@@ -4,7 +4,7 @@
 <h1>{{ t(heading, name=name or '') }}</h1>
 <div class="card {{ 'ok' if ok else 'ko' }}" role="{{ 'status' if ok else 'alert' }}">
   <p>{{ t(text, name=name or '', state=state or '', who=who or '') }}</p>
-  {% if extra %}<p>{{ t(extra) }}</p>{% endif %}
+  {% for e in extras or ([extra] if extra else []) %}<p>{{ t(e) }}</p>{% endfor %}
 </div>
 <p class="cta">
   {% if account_link %}<a class="btn primary" href="{{ url_for('web.account') }}">{{ t('nav_account') }}</a>{% endif %}

@@ -10,7 +10,7 @@
     <p class="hint">{{ t('address_hint') }}</p>
     <div class="row"><span class="label">{{ t('version') }}</span>
       <span class="value"><strong>{{ st.version or '—' }}</strong> <span class="muted">{{ t('java') }}</span></span></div>
-    <div class="row"><span class="pill" data-state="{{ st.lobby }}"><span class="dot" aria-hidden="true"></span>{{ tx('lobby')[st.lobby] }}</span></div>
+    <div class="row"><span class="pill" data-state="{{ st.lobby }}"><span class="dot" aria-hidden="true"></span>{{ tx('lobby')[st.lobby] }}{% if st.lobby == 'online' %} · {{ tx('world_players')['one'] if st.online == 1 else tx('world_players')['many'].format(n=st.online) }}{% endif %}</span></div>
   </div>
   {% if user %}
     <p class="cta"><a class="btn primary" href="{{ url_for('web.account') }}">{{ t('cta_account') }}</a></p>
@@ -25,7 +25,7 @@
 
 <section aria-labelledby="how-h">
   <h2 id="how-h">{{ t('how_h') }}</h2>
-  <ol class="steps">{% for s in tx('how') %}<li>{{ s | safe | replace('{address}', address | e) }}</li>{% endfor %}</ol>
+  <ol class="steps">{% for s in tx('how') %}<li>{{ s | safe | replace('{address}', address | e) | replace('{after}', tx('how_after_mail') if mail_on else tx('how_after_nomail')) }}</li>{% endfor %}</ol>
 </section>
 
 <section aria-labelledby="worlds">

@@ -23,6 +23,7 @@
 {% else %}
   <div class="card {{ 'ok' if status in ('mine_active', 'mine_pending') else 'ko' }}" role="status">
     <p>{{ t('link_' + status, name=claims.name) }}</p>
+    {% if status == 'mine_pending' %}<p>{{ t('done_mail' if mail_on else 'done_nomail') }}</p>{% endif %}
   </div>
   <p class="cta"><a class="btn primary" href="{{ url_for('web.account') }}">{{ t('nav_account') }}</a></p>
 {% endif %}

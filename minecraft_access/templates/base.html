@@ -40,6 +40,7 @@
   </div>
 </header>
 <main id="main" tabindex="-1">
+{% if pending_requests and request.endpoint != 'admin.requests' %}<p class="notice pending"><a href="{{ url_for('admin.requests') }}">{{ t('pending_banner', n=pending_requests) }}</a></p>{% endif %}
 {% for m in flashes %}<p class="notice" role="status">{{ m }}</p>{% endfor %}
 {% block main %}{% endblock %}
 </main>
