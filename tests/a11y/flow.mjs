@@ -2,12 +2,13 @@
 // For Chromium and WebKit (Safari's engine): open a game link, sign in (once from the header button, once from the
 // card on the page), come back to the link, confirm with the form, sign out; then an approver signs in and approves
 // from the panel. Every POST goes through the browser's own form submission, so the Origin and Referer headers are
-// the ones a real browser sends. Needs tests/a11y/serve.py running on http://localhost:8000.
+// the ones a real browser sends. Needs `python -m tests.a11y.serve --tls cert.pem key.pem` (https://localhost:8443:
+// WebKit keeps Secure cookies only over https).
 import { chromium, webkit } from 'playwright';
 import fs from 'node:fs';
 
-const BASE = 'http://localhost:8000';
 const { flow } = JSON.parse(fs.readFileSync(new URL('./urls.json', import.meta.url)));
+const BASE = flow.base;
 let failures = 0;
 
 function check(ok, what) {
@@ -49,7 +50,7 @@ async function run(engine, type) {
 
   // 1. a player opens the link and signs in from the header button (what people do), not from the card
   await nextUser(`player-${engine}`, `player-${engine}@example.invalid`, `Player ${engine}`);
-  let ctx = await browser.newContext({ locale: 'en-US' });
+  let ctx = await browser.newContext({ locale: 'en-US', ignoreHTTPSErrors: true });
   let page = await ctx.newPage();
   await page.goto(BASE + premium.path);
   await submit(page, page.locator('header').getByRole('link', { name: 'Sign in' }));
@@ -63,7 +64,7 @@ async function run(engine, type) {
   await ctx.close();
 
   // 2. same player, another device: the card button on the link page, offline name with a game password
-  ctx = await browser.newContext({ locale: 'en-US' });
+  ctx = await browser.newContext({ locale: 'en-US', ignoreHTTPSErrors: true });
   page = await ctx.newPage();
   await page.goto(BASE + offline.path);
   await submit(page, page.locator('main').getByRole('link', { name: 'Sign in' }));
@@ -73,7 +74,7 @@ async function run(engine, type) {
 
   // 3. the admin approves both from the panel
   await nextUser('raoul', 'raoul@example.invalid', 'Raoul');
-  ctx = await browser.newContext({ locale: 'en-US' });
+  ctx = await browser.newContext({ locale: 'en-US', ignoreHTTPSErrors: true });
   page = await ctx.newPage();
   await page.goto(BASE + '/login/start?next=/admin/requests');
   check(new URL(page.url()).pathname === '/admin/requests', `${engine}: admin in the requests panel`);

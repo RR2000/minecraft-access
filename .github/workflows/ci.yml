@@ -61,9 +61,10 @@ jobs:
           npx playwright install --with-deps chromium webkit
       - name: End-to-end flow with real browsers (game link, sign-in, confirm, approve)
         run: |
-          python -m tests.a11y.serve > serve-flow.log 2>&1 &
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost -keyout key.pem -out cert.pem 2>/dev/null
+          python -m tests.a11y.serve --tls cert.pem key.pem > serve-flow.log 2>&1 &
           pid=$!
-          for i in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:8000/health && break; sleep 1; done
+          for i in $(seq 1 30); do curl -kfsS -o /dev/null https://localhost:8443/health && break; sleep 1; done
           node tests/a11y/flow.mjs || { cat serve-flow.log; exit 1; }
           kill $pid; wait $pid || true
       - name: Accessibility (axe-core with Playwright)
