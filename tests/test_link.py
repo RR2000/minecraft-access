@@ -131,5 +131,5 @@ def test_account_password_change(browser):
 def test_account_add_name_instructions(browser):
     browser.login()
     page = browser.get("/account?name=Newbie_1").get_data(as_text=True)
-    assert "Newbie_1" in page and "lobby.raoulrondinella.dev" in page
+    assert "Newbie_1" in page and "<code>raoulrondinella.dev</code>" in page
     assert 'aria-invalid="true"' in browser.get("/account?name=no!").get_data(as_text=True)

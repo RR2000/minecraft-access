@@ -25,7 +25,7 @@
 
 <section aria-labelledby="how-h">
   <h2 id="how-h">{{ t('how_h') }}</h2>
-  <ol class="steps">{% for s in tx('how') %}<li>{{ s | safe }}</li>{% endfor %}</ol>
+  <ol class="steps">{% for s in tx('how') %}<li>{{ s | safe | replace('{address}', address | e) }}</li>{% endfor %}</ol>
 </section>
 
 <section aria-labelledby="worlds">
