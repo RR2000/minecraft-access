@@ -60,7 +60,7 @@ async function run(engine, type) {
   check(new URL(page.url()).pathname === premium.path, `${engine}: after the sign-in the browser is back on the link (${new URL(page.url()).pathname.slice(0, 20)})`);
   await linkName(page, engine, premium, false);
   const out = await submit(page, page.getByRole('button', { name: 'Sign out' }));
-  check(out.status() < 400, `${engine}: sign out (${out.status()})`);
+  check(out.status() === 200 && new URL(page.url()).pathname === '/', `${engine}: sign out, back home (${out.status()})`);
   await ctx.close();
 
   // 2. same player, another device: the card button on the link page, offline name with a game password

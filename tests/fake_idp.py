@@ -74,6 +74,11 @@ class FakeIdp:
                     self.send_header("Location", loc)
                     self.end_headers()
                     return
+                if u.path == "/end_session":
+                    self.send_response(302)
+                    self.send_header("Location", q.get("post_logout_redirect_uri") or "/")
+                    self.end_headers()
+                    return
                 if u.path == "/_test/user":
                     # browser tests only: who the next sign-in is (the real Zitadel asks the person)
                     idp.next_user = {"sub": q["sub"], "email": q["email"], "email_verified": True,
