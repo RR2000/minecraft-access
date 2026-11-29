@@ -104,9 +104,10 @@ def link_name(user, claims, token_hash, password, message):
             else:
                 return "mine_pending", None
             # the spelling follows the game (case), the account type follows the server's check
+            # operator set at the reservation survives only the admin's own claim
             cur.execute("""UPDATE names SET name = %s, premium = %s, status = 'requested', person_id = %s,
-                                  password_hash = %s, operator = false WHERE id = %s RETURNING *""",
-                        (name, premium, user["id"], pw_hash, n["id"]))
+                                  password_hash = %s, operator = operator AND %s WHERE id = %s RETURNING *""",
+                        (name, premium, user["id"], pw_hash, user["role"] == "admin", n["id"]))
             n = cur.fetchone()
         if message:
             cur.execute("UPDATE people SET note = COALESCE(note, %s) WHERE id = %s", (message, user["id"]))
@@ -125,6 +126,31 @@ def link_name(user, claims, token_hash, password, message):
     else:
         after_decision(rid, "approved", user["approver_id"])
     return outcome, rid
+
+
+# ------------------------------------------------------------------------------------------- reserved names
+def reserve_names(names, premium, operator=False, by=None):
+    """Reserves names of the old crew with their account type. premium=False means an offline name: the plugin keeps
+    it offline in LibreLogin, so a Microsoft account with the same name is never asked for. A name that already
+    exists stays as it is, except a reserved name nobody has claimed yet, whose type (and operator flag) is updated.
+    operator: kept when the admin claims the name (their own names need no approval), dropped for anyone else.
+    Returns (added, updated, unchanged). The names must be valid (game.valid_name)."""
+    added = updated = 0
+    with db.tx() as cur:
+        for n in names:
+            cur.execute("""INSERT INTO names (name, premium, uuid, status, operator) VALUES (%s, %s, %s, 'reserved', %s)
+                           ON CONFLICT ((lower(name))) DO NOTHING""",
+                        (n, premium, game.offline_uuid(n), operator))
+            if cur.rowcount:
+                added += 1
+                continue
+            cur.execute("""UPDATE names SET premium = %s, operator = %s
+                            WHERE lower(name) = lower(%s) AND status = 'reserved' AND person_id IS NULL
+                              AND (premium <> %s OR operator <> %s)""", (premium, operator, n, premium, operator))
+            updated += cur.rowcount
+        if added or updated:
+            db.event(cur, "names_reserved", by, None, count=added, updated=updated, premium=premium)
+    return added, updated, len(names) - added - updated
 
 
 # ------------------------------------------------------------------------------------------- requests and decisions

@@ -322,7 +322,11 @@ EN = {
     "a_release_x": "Release {name}",
     "a_release_confirm": "Release {name}? Anybody will be able to ask for it.",
     "a_reserve_label": "Reserve names",
-    "a_reserve_hint": "One per line (or separated by spaces or commas). Names that already exist stay as they are.",
+    "a_reserve_hint": "One per line (or separated by spaces or commas). Names that already exist stay as they are "
+                      "(a reserved name nobody claimed yet takes the new type).",
+    "a_reserve_premium": "Original (Microsoft) accounts",
+    "a_reserve_premium_hint": "Leave it off for offline names: the server keeps them offline even if a Microsoft "
+                              "account has the same name. Reserve original and offline names separately.",
     "a_reserve": "Reserve",
     "a_not_verified": "(not verified)",
     "a_role": "Role",
@@ -412,7 +416,7 @@ EN = {
     "f_kicked": "{name}: kicked.",
     "f_banned": "{name}: banned (suspended) and kicked.",
     "f_invalid_names": "Invalid names, nothing saved: {names}",
-    "f_reserved": "Reserved {added} names ({existing} already there).",
+    "f_reserved": "Reserved {added} names, {updated} updated ({existing} already there).",
     "f_note": "Note saved.",
     "f_name_done": "{name}: done ({action}).",
     "f_merged": "People merged.",
@@ -734,7 +738,11 @@ IT = {
     "a_release_x": "Libera {name}",
     "a_release_confirm": "Liberare {name}? Chiunque potrà chiederlo.",
     "a_reserve_label": "Riserva nomi",
-    "a_reserve_hint": "Uno per riga (o separati da spazi o virgole). I nomi che esistono già restano come sono.",
+    "a_reserve_hint": "Uno per riga (o separati da spazi o virgole). I nomi che esistono già restano come sono "
+                      "(un nome riservato non ancora rivendicato prende il tipo nuovo).",
+    "a_reserve_premium": "Account originali (Microsoft)",
+    "a_reserve_premium_hint": "Lascialo spento per i nomi offline: il server li tiene offline anche se un account "
+                              "Microsoft ha lo stesso nome. Riserva a parte i nomi originali e quelli offline.",
     "a_reserve": "Riserva",
     "a_not_verified": "(non verificata)",
     "a_role": "Ruolo",
@@ -823,7 +831,7 @@ IT = {
     "f_kicked": "{name}: buttato fuori.",
     "f_banned": "{name}: bannato (sospeso) e buttato fuori.",
     "f_invalid_names": "Nomi non validi, niente salvato: {names}",
-    "f_reserved": "Riservati {added} nomi ({existing} c'erano già).",
+    "f_reserved": "Riservati {added} nomi, {updated} aggiornati ({existing} c'erano già).",
     "f_note": "Nota salvata.",
     "f_name_done": "{name}: fatto ({action}).",
     "f_merged": "Persone unite.",

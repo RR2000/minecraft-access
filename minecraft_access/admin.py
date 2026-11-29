@@ -142,15 +142,8 @@ def reserve():
     if bad:
         note("f_invalid_names", names=", ".join(bad[:10]))
         return redirect(url_for("admin.people"))
-    added = 0
-    with db.tx() as cur:
-        for n in names:
-            cur.execute("""INSERT INTO names (name, uuid, status) VALUES (%s, %s, 'reserved')
-                           ON CONFLICT ((lower(name))) DO NOTHING""", (n, game.offline_uuid(n)))
-            added += cur.rowcount
-        if added:
-            db.event(cur, "names_reserved", g.user["id"], None, count=added)
-    note("f_reserved", added=added, existing=len(names) - added)
+    added, updated, unchanged = service.reserve_names(names, request.form.get("premium") == "1", by=g.user["id"])
+    note("f_reserved", added=added, updated=updated, existing=unchanged)
     return redirect(url_for("admin.people"))
 
 
