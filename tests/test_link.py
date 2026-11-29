@@ -1,5 +1,7 @@
+import html
 import re
 import time
+import urllib.parse
 
 from minecraft_access import game
 from tests.conftest import LINK_KEY, mails_to, sql
@@ -21,6 +23,18 @@ def test_link_page_asks_to_sign_in(browser):
     page = r.get_data(as_text=True)
     assert r.status_code == 200 and "Friend_1" in page and "/login/start?" in page
     assert "next=/c/v1." in page.replace("%2F", "/")
+
+
+def test_header_sign_in_comes_back_to_the_link(browser):
+    # the header button too (what people click), not only the card on the page
+    path = link("Friend_1")
+    header = browser.get(path).get_data(as_text=True).split("</header>")[0]
+    href = html.unescape(re.search(r'href="(/login\?next=[^"]+)"', header).group(1))
+    assert urllib.parse.parse_qs(urllib.parse.urlsplit(href).query)["next"] == [path]
+    login = browser.get(href).get_data(as_text=True)
+    assert "Friend_1" in login and "/login/start?" in login
+    r = browser.login(next_path=path)
+    assert r.headers["Location"].endswith(path)
 
 
 def test_invalid_expired_links(browser):

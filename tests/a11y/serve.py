@@ -2,10 +2,14 @@
 an admin who signs in without a password. Never for production: OIDC over http, fixed keys.
 
     python -m tests.a11y.serve            (needs the MC_TEST_DB_* database, already migrated)
+    python -m tests.a11y.serve --tls cert.pem key.pem
+                                          https://localhost:8443 with a self-signed certificate: WebKit keeps the
+                                          Secure (__Host-) cookies only over https, Chromium also on http://localhost
 Writes tests/a11y/urls.json with the pages to check.
 """
 import json
 import os
+import sys
 
 import psycopg
 
@@ -43,11 +47,13 @@ def seed():
 
 
 def main():
+    tls = sys.argv[2:4] if sys.argv[1:2] == ["--tls"] else None
+    base = "https://localhost:8443" if tls else "http://localhost:8000"
     migrate_if_needed()
     idp = FakeIdp().start()
     idp.next_user = {"sub": "raoul", "email": "raoul@example.invalid", "email_verified": True, "name": "Raoul"}
     env = {
-        "MC_BASE_URL": "http://localhost:8000", "MC_SESSION_KEY": SESSION_KEY, "MC_SIGNING_KEY": SIGNING_KEY,
+        "MC_BASE_URL": base, "MC_SESSION_KEY": SESSION_KEY, "MC_SIGNING_KEY": SIGNING_KEY,
         "MC_LINK_KEY": LINK_KEY,
         "MC_PLUGIN_TOKEN": PLUGIN_TOKEN, "MC_OIDC_ISSUER": idp.issuer, "MC_OIDC_CLIENT_ID": idp.client_id,
         "MC_OIDC_CLIENT_SECRET": idp.client_secret, "MC_OIDC_ALLOW_HTTP": "1", "MC_BACKGROUND": "0",
@@ -66,12 +72,17 @@ def main():
                       "/admin/security", "/admin/log", "/admin/approvers"],
         # signed in, the game link shows the form (offline: password fields)
         "link": "/c/" + game.make_link_token(LINK_KEY, "Newbie_2", False),
+        # the end-to-end flow (flow.mjs): one fresh game link per browser and account type
+        "flow": {"base": base, "issuer": idp.issuer, "links": {
+            f"{b}-{kind}": {"name": name, "path": "/c/" + game.make_link_token(LINK_KEY, name, kind == "premium")}
+            for b in ("chromium", "webkit") for kind in ("premium", "offline")
+            for name in [f"E2e_{b[:3]}_{kind[:3]}"]}},
     }
     with open(os.path.join(HERE, "urls.json"), "w", encoding="utf-8") as f:
         json.dump(urls, f)
     from werkzeug.serving import make_server
-    srv = make_server("localhost", 8000, app, threaded=True)
-    print("ready on http://localhost:8000", flush=True)
+    srv = make_server("localhost", 8443 if tls else 8000, app, threaded=True, ssl_context=tuple(tls) if tls else None)
+    print("ready on " + base, flush=True)
     srv.serve_forever()
 
 

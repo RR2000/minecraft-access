@@ -100,7 +100,15 @@ def login_page():
     nxt = safe_next(request.args.get("next"), "/account")
     if g.user:
         return redirect(nxt)
-    return render_template("login.html", next=nxt, link_name=None, error=request.args.get("error"))
+    return render_template("login.html", next=nxt, link_name=link_name_of(nxt), error=request.args.get("error"))
+
+
+def link_name_of(nxt):
+    """The Minecraft name of a game link that the sign-in will come back to, or None."""
+    if not nxt.startswith("/c/"):
+        return None
+    claims, err = game.read_link_token(cfg()["LINK_KEY"], nxt[3:])
+    return None if err else claims["name"]
 
 
 @bp.get("/login/start")
@@ -112,7 +120,7 @@ def login_start():
         url, state = oidc.start(cfg(), signup, g.lang)
     except oidc.OidcError as e:
         log.warning("sign-in unavailable: %s", e)
-        return render_template("login.html", next=nxt, link_name=None, error="unavailable"), 503
+        return render_template("login.html", next=nxt, link_name=link_name_of(nxt), error="unavailable"), 503
     resp = redirect(url)
     put_login_state(resp, dict(state, next=nxt))
     return resp
