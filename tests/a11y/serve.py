@@ -66,6 +66,11 @@ def main():
                       "/admin/security", "/admin/log", "/admin/approvers"],
         # signed in, the game link shows the form (offline: password fields)
         "link": "/c/" + game.make_link_token(LINK_KEY, "Newbie_2", False),
+        # the end-to-end flow (flow.mjs): one fresh game link per browser and account type
+        "flow": {"issuer": idp.issuer, "links": {
+            f"{b}-{kind}": {"name": name, "path": "/c/" + game.make_link_token(LINK_KEY, name, kind == "premium")}
+            for b in ("chromium", "webkit") for kind in ("premium", "offline")
+            for name in [f"E2e_{b[:3]}_{kind[:3]}"]}},
     }
     with open(os.path.join(HERE, "urls.json"), "w", encoding="utf-8") as f:
         json.dump(urls, f)

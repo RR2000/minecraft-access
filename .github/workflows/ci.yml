@@ -1,7 +1,8 @@
 name: CI
 
 # PRs and main: lint, migrations with Flyway on a real Postgres, tests (fake OIDC provider), accessibility check of
-# every page (axe-core, light and dark, phone and desktop; screenshots as an artifact).
+# every page (axe-core, light and dark, phone and desktop; screenshots as an artifact), the whole player flow with
+# real browsers (Chromium and WebKit: game link, sign-in, confirm, approval).
 # main: images ghcr.io/rr2000/minecraft-access and ghcr.io/rr2000/minecraft-access-migrations, :sha-<commit> and :main.
 # PRs: the images are built and the app image is started once, not pushed.
 on:
@@ -53,12 +54,20 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: tests/a11y/package-lock.json
-      - name: Accessibility (axe-core with Playwright)
+      - name: Browsers (Playwright, Chromium and WebKit)
         run: |
           cd tests/a11y
           npm ci --no-fund --no-audit
-          npx playwright install --with-deps chromium
-          cd ../..
+          npx playwright install --with-deps chromium webkit
+      - name: End-to-end flow with real browsers (game link, sign-in, confirm, approve)
+        run: |
+          python -m tests.a11y.serve > serve-flow.log 2>&1 &
+          pid=$!
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:8000/health && break; sleep 1; done
+          node tests/a11y/flow.mjs || { cat serve-flow.log; exit 1; }
+          kill $pid; wait $pid || true
+      - name: Accessibility (axe-core with Playwright)
+        run: |
           python -m tests.a11y.serve > serve.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:8000/health && break; sleep 1; done
           node tests/a11y/check.mjs

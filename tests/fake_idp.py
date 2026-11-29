@@ -74,6 +74,11 @@ class FakeIdp:
                     self.send_header("Location", loc)
                     self.end_headers()
                     return
+                if u.path == "/_test/user":
+                    # browser tests only: who the next sign-in is (the real Zitadel asks the person)
+                    idp.next_user = {"sub": q["sub"], "email": q["email"], "email_verified": True,
+                                     "name": q.get("name") or q["sub"]}
+                    return self.send_json(200, {"ok": True})
                 if u.path == "/userinfo":
                     tok = self.headers.get("Authorization", "").removeprefix("Bearer ")
                     user = idp.tokens.get(tok)
