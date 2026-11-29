@@ -104,7 +104,8 @@ def csrf_token():
 
 
 def check_csrf():
-    """Every POST from a logged-in page carries the session's CSRF token; the Origin, if sent, must be ours."""
+    """Every POST from a logged-in page carries the session's CSRF token; the Origin, if sent, must be ours
+    ("null" included: it is refused). Our pages use Referrer-Policy same-origin, so browsers send the real Origin."""
     origin = request.headers.get("Origin")
     if origin and origin != current_app.config["MC"]["BASE_URL"]:
         abort(403)
@@ -186,7 +187,9 @@ def security_headers(resp):
     issuer = current_app.config["MC"]["OIDC_ISSUER"]
     h.setdefault("Content-Security-Policy", CSP.format(issuer=issuer))
     h.setdefault("X-Content-Type-Options", "nosniff")
-    h.setdefault("Referrer-Policy", "no-referrer")
+    # same-origin, not no-referrer: with no-referrer browsers send "Origin: null" on our own form POSTs, and
+    # check_csrf refuses them. Other sites still get no Referer at all.
+    h.setdefault("Referrer-Policy", "same-origin")
     h.setdefault("X-Frame-Options", "DENY")
     h.setdefault("Cross-Origin-Opener-Policy", "same-origin")
     h.setdefault("Cross-Origin-Resource-Policy", "same-origin")

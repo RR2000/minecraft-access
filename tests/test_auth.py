@@ -100,7 +100,15 @@ def test_post_without_csrf_is_refused(browser):
     assert browser.post("/logout", data={"csrf": "nope"}).status_code == 403
     assert browser.c.post("/logout", base_url=BASE, data={"csrf": browser.csrf()},
                           headers={"Origin": "https://evil.example"}).status_code == 403
+    assert browser.c.post("/logout", base_url=BASE, data={"csrf": browser.csrf()},
+                          headers={"Origin": "null"}).status_code == 403
     assert sql("SELECT count(*) FROM sessions") == [(1,)]
+
+
+def test_post_with_our_origin_is_accepted(browser):
+    browser.login()
+    r = browser.c.post("/logout", base_url=BASE, data={"csrf": browser.csrf()}, headers={"Origin": BASE})
+    assert r.status_code == 302 and sql("SELECT count(*) FROM sessions") == [(0,)]
 
 
 def test_forged_session_cookie(browser):

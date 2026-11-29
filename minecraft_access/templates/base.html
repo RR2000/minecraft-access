@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ t('site_long') }}{% endblock %}</title>
 <meta name="description" content="{{ t('home_lead') | striptags }}">
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="same-origin">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="{{ url_for('static', filename='icon.svg') }}" type="image/svg+xml">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
@@ -31,7 +31,9 @@
         {% if user %}
           <li><form method="post" action="{{ url_for('web.logout') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="linkish" type="submit">{{ t('logout') }}</button></form></li>
         {% else %}
-          <li><a class="btn small primary" href="{{ url_for('web.login_page') }}">{{ t('login') }}</a></li>
+          {# the header button brings you back to this page after the sign-in (a game link above all) #}
+          {% set back_to = next if (next is defined and next) else (request.full_path.rstrip('?') if request.method == 'GET' and request.path not in ('/', '/login') else none) %}
+          <li><a class="btn small primary" href="{{ url_for('web.login_page', next=back_to) if back_to else url_for('web.login_page') }}">{{ t('login') }}</a></li>
         {% endif %}
       </ul>
     </nav>

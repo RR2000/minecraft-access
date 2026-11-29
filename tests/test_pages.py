@@ -20,8 +20,14 @@ def test_security_headers(browser):
     h = browser.get("/").headers
     csp = h["Content-Security-Policy"]
     assert "default-src 'none'" in csp and "frame-ancestors 'none'" in csp and "script-src 'self'" in csp
-    assert h["X-Content-Type-Options"] == "nosniff" and h["Referrer-Policy"] == "no-referrer"
+    assert h["X-Content-Type-Options"] == "nosniff" and h["Referrer-Policy"] == "same-origin"
     assert h["X-Frame-Options"] == "DENY" and h["Cache-Control"] == "no-store"
+
+
+def test_referrer_policy_lets_browsers_send_our_origin(browser):
+    # with no-referrer, browsers send "Origin: null" on our own form POSTs and check_csrf refuses them (403)
+    page = browser.get("/").get_data(as_text=True)
+    assert '<meta name="referrer" content="same-origin">' in page and "no-referrer" not in page
 
 
 def test_static_pages(browser):
