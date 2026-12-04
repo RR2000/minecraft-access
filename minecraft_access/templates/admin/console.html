@@ -1,0 +1,128 @@
+{% extends "admin/_layout.html" %}
+{% block heading %}{{ tx('a_nav')['console'] }}{% endblock %}
+{% block body %}
+<div class="console-page">
+<p class="lead">{{ t('c_lead', days=keep_days) }}</p>
+{% set active = (fa | length) %}
+<div class="console-wide">
+<details class="console-filters-box" open data-filters-box{% if active %} data-active{% endif %}
+         data-t-none="{{ tx('c_filters_none') }}" data-t-one="{{ tx('c_filters_some')['one'] }}" data-t-many="{{ tx('c_filters_some')['many'] }}">
+<summary>{{ t('c_filters') }}: <span data-filters-count>{% if active == 0 %}{{ t('c_filters_none') }}{% elif active == 1 %}{{ tx('c_filters_some')['one'] }}{% else %}{{ tx('c_filters_some')['many'].format(n=active) }}{% endif %}</span></summary>
+<form method="get" action="{{ url_for('admin.console') }}" class="console-filters" role="search" aria-label="{{ t('c_filters') }}" data-console-filters>
+  <div class="cf-field">
+    <label for="cf-source">{{ t('c_source') }}</label>
+    <select id="cf-source" name="source">
+      <option value="">{{ t('c_source_all') }}</option>
+      <option value="proxy"{% if f.source == 'proxy' %} selected{% endif %}>{{ t('c_source_proxy') }}</option>
+      <option value="lobby"{% if f.source == 'lobby' %} selected{% endif %}>{{ t('c_source_lobby') }}</option>
+      {% for w in worlds %}<option value="{{ w.name }}"{% if f.source == w.name %} selected{% endif %}>{{ w.title }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="cf-field">
+    <label for="cf-show">{{ t('c_show') }}</label>
+    <select id="cf-show" name="show">
+      <option value="">{{ t('c_show_all') }}</option>
+      <option value="chat"{% if f.show == 'chat' %} selected{% endif %}>{{ t('c_show_chat') }}</option>
+      <option value="logs"{% if f.show == 'logs' %} selected{% endif %}>{{ t('c_show_logs') }}</option>
+    </select>
+  </div>
+  <div class="cf-field">
+    <label for="cf-level">{{ t('c_level') }}</label>
+    <select id="cf-level" name="level">
+      <option value="">{{ t('c_level_all') }}</option>
+      <option value="warn"{% if f.level == 'warn' %} selected{% endif %}>{{ t('c_level_warn') }}</option>
+      <option value="error"{% if f.level == 'error' %} selected{% endif %}>{{ t('c_level_error') }}</option>
+    </select>
+  </div>
+  <div class="cf-field cf-search">
+    <label for="cf-q">{{ t('c_search') }}</label>
+    <input id="cf-q" name="q" type="search" value="{{ f.q }}" maxlength="80" placeholder="{{ tx('c_search_hint') }}" autocomplete="off">
+  </div>
+  <div class="cf-buttons">
+    <button class="btn" type="submit" data-no-js>{{ t('c_apply') }}</button>
+    {% if active %}<a class="btn" href="{{ url_for('admin.console') }}" data-no-js>{{ t('c_reset') }}</a>{% endif %}
+  </div>
+</form>
+</details>
+
+<section class="console" data-console
+         data-lines-url="{{ url_for('admin.console_lines') }}" data-last="{{ last }}" data-first="{{ first }}"
+         data-t-live="{{ tx('c_live') }}" data-t-paused="{{ tx('c_paused') }}" data-t-offline="{{ tx('c_offline') }}"
+         data-t-signed-out="{{ tx('c_signed_out') }}" data-t-pause="{{ tx('c_pause') }}" data-t-resume="{{ tx('c_resume') }}"
+         data-t-new-one="{{ tx('c_new_lines')['one'] }}" data-t-new-many="{{ tx('c_new_lines')['many'] }}"
+         data-t-no-older="{{ tx('c_no_older') }}" data-t-sending="{{ tx('c_sending') }}"
+         data-t-empty-all="{{ tx('c_empty') }}" data-t-empty-filtered="{{ tx('c_empty_filtered') }}"
+         data-t-shown-one="{{ tx('c_shown')['one'] }}" data-t-shown-many="{{ tx('c_shown')['many'] }}"
+         data-t-older-one="{{ tx('c_older_loaded')['one'] }}" data-t-older-many="{{ tx('c_older_loaded')['many'] }}"
+         data-t-answer-ok="{{ tx('c_answer_ok') }}"
+         data-t-answer-failed="{{ tx('c_answer_failed') }}" data-t-no-answer="{{ tx('c_no_answer') }}"
+         data-t-form-out="{{ tx('c_form_signed_out') }}" data-t-failed="{{ tx('c_failed') }}"
+         data-t-asleep="{{ tx('c_world_asleep') }}" data-queued-url="{{ url_for('admin.console_queued', cid=0) }}">
+  <div class="console-bar">
+    <h2 id="console-title" class="console-title">{{ t('c_log_label') }}</h2>
+    <p class="console-state" role="status" data-console-state><span class="console-led" aria-hidden="true"></span><span data-console-state-text>{{ t('c_reload_hint') }}</span></p>
+    <div class="console-tools" hidden data-console-tools>
+      <label class="console-follow"><input type="checkbox" checked data-console-follow> {{ t('c_follow') }}</label>
+      <button type="button" class="btn small console-btn" data-console-pause>{{ t('c_pause') }}</button>
+    </div>
+  </div>
+  <div class="console-body" tabindex="0" role="log" aria-live="off" aria-labelledby="console-title" data-console-body>
+    <p class="console-older" hidden data-console-older-wrap{% if rows | length >= page %} data-more{% endif %}><button type="button" class="btn small console-btn" data-console-older>{{ t('c_older') }}</button><span class="console-no-older" tabindex="-1" hidden data-console-no-older>{{ t('c_no_older') }}</span></p>
+    <div class="console-lines" data-console-lines>{% include "admin/_console_lines.html" %}</div>
+    <p class="console-empty"{% if rows %} hidden{% endif %} data-console-empty>{{ t('c_empty_filtered') if (f.source or f.show or f.level or f.q) else t('c_empty') }}</p>
+  </div>
+  <button type="button" class="btn small console-jump" hidden data-console-jump><span aria-hidden="true">↓</span> <span data-console-jump-text>{{ t('c_jump') }}</span></button>
+  <p class="visually-hidden" role="status" data-console-announce></p>
+</section>
+
+<div class="console-forms">
+  <form method="post" action="{{ url_for('admin.console_say', **fa) }}" class="card form console-form" data-console-form aria-labelledby="say-h">
+    <h2 id="say-h" class="h3">{{ t('c_send_h') }}</h2>
+    <p class="hint">{{ t('c_send_lead') }}</p>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <fieldset class="targets">
+      <legend>{{ t('c_to') }}</legend>
+      <label class="check"><input type="radio" name="target" value="all" checked data-target> {{ t('c_target_all') }}</label>
+      <label class="check"><input type="radio" name="target" value="world" data-target> {{ t('c_target_world') }}</label>
+      <label class="check"><input type="radio" name="target" value="player" data-target> {{ t('c_target_player') }}</label>
+    </fieldset>
+    <div data-for-target="world">
+      <label for="say-world">{{ t('c_world') }}</label>
+      <select id="say-world" name="world">
+        {% for w in worlds %}<option value="{{ w.name }}">{{ w.title }} · {{ tx('world_state')[w.status] }}</option>{% endfor %}
+      </select>
+    </div>
+    <div data-for-target="player">
+      <label for="say-name">{{ t('c_player') }}</label>
+      <input id="say-name" name="name" maxlength="16" autocomplete="off" spellcheck="false" list="say-online" aria-describedby="say-name-hint">
+      <datalist id="say-online">{% for o in online %}<option value="{{ o.name }}"></option>{% endfor %}</datalist>
+      <p class="hint" id="say-name-hint">{% if online %}{{ t('c_player_hint', names=online | map(attribute='name') | join(', ')) }}{% else %}{{ t('c_player_none') }}{% endif %}</p>
+    </div>
+    <label for="say-text">{{ t('c_message') }}</label>
+    <input id="say-text" name="text" maxlength="{{ say_max }}" required autocomplete="off" aria-describedby="say-text-hint">
+    <p class="hint counted" id="say-text-hint"><span>{{ t('c_message_hint', n=say_max) }}</span> <span class="counter" data-counter-for="say-text" aria-hidden="true"></span></p>
+    <button class="btn primary" type="submit">{{ t('c_send') }}</button>
+    <p class="form-status" role="status" id="say-status" data-form-status></p>
+  </form>
+
+  <form method="post" action="{{ url_for('admin.console_command', **fa) }}" class="card form console-form" data-console-form aria-labelledby="cmd-h">
+    <h2 id="cmd-h" class="h3">{{ t('c_cmd_h') }}</h2>
+    <p class="hint">{{ t('c_cmd_lead') }}</p>
+    <p class="caution"><span aria-hidden="true">⚠</span> {{ t('c_cmd_warn') }}</p>
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label for="cmd-world">{{ t('c_world') }}</label>
+    <select id="cmd-world" name="world" aria-describedby="cmd-world-hint">
+      {% for w in worlds %}<option value="{{ w.name }}"{% if w.status in ('asleep', 'off') %} data-off{% endif %}>{{ w.title }} · {{ tx('world_state')[w.status] }}</option>{% endfor %}
+    </select>
+    <p class="hint" id="cmd-world-hint" hidden data-asleep-hint></p>
+    <label for="cmd-text">{{ t('c_command') }}</label>
+    <div class="prompt"><span aria-hidden="true">/</span><input id="cmd-text" name="command" maxlength="{{ command_max }}" required autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="cmd-hint"></div>
+    <p class="hint" id="cmd-hint">{{ t('c_command_hint') }} {{ t('c_cmd_denied_list', words=denied | join(', ')) }}</p>
+    <button class="btn primary" type="submit">{{ t('c_run') }}</button>
+    <p class="form-status" role="status" id="cmd-status" data-form-status></p>
+  </form>
+</div>
+</div>
+</div>
+<script src="{{ url_for('static', filename='console.js') }}" defer></script>
+{% endblock %}

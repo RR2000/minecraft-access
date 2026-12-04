@@ -44,6 +44,32 @@ def seed():
         c.execute("""INSERT INTO commands (kind, args, status, closed_at) VALUES
                      ('wake', '{"world": "beirut"}', 'done', now())""")
         c.execute("INSERT INTO events (kind, person_id, name) VALUES ('request', 2, 'GiuliaPro'), ('sign_in', 1, NULL)")
+        lines = [
+            ("proxy", "log", "info", None, "Booting up Velocity 3.4.0..."),
+            ("proxy", "log", "info", None, "[minecraft-gate]: minecraft-gate ready: 12 active names in the local copy"),
+            ("proxy", "log", "info", None, "[connected player] Marco_99 (/ip-3f9a2c1d:51234) has connected"),
+            ("proxy", "join", "info", "Marco_99", ""),
+            ("sbambapuncs", "switch", "info", "Marco_99", ""),
+            ("sbambapuncs", "log", "info", None, "Marco_99 joined the game"),
+            ("sbambapuncs", "chat", "info", "Marco_99", "hi! anyone up for the nether tonight?"),
+            ("sbambapuncs", "log", "warn", None, "Can't keep up! Is the server overloaded? Running 2034ms or 40 ticks behind"),
+            ("sbambapuncs", "log", "info", None, "Marco_99 issued server command: /msg Guest [hidden]"),
+            ("proxy", "say", "info", None, "Server restarts in 5 minutes, sorry!"),
+            ("proxy", "result", "info", None, "sent to 2 players"),
+            ("sbambapuncs", "command", "info", None, "/time set day"),
+            ("sbambapuncs", "result", "info", None, "Set the time to 1000"),
+            ("val-di-susa", "log", "error", None, "Could not pass event EntityDamageEvent to SomePlugin v1.2 "
+                                                  "java.lang.NullPointerException: Cannot invoke \"Object.toString()\""),
+            ("val-di-susa", "log", "error", None, "    at com.example.SomePlugin.onDamage(SomePlugin.java:42) "
+                                                  "~[SomePlugin-1.2.jar:?]"),
+            ("lobby", "chat", "info", "Guest", "where do I find the worlds? "
+                                                "averyveryveryverylongwordwithoutanyspacesthatmustwrapinsteadofscrolling"),
+            ("proxy", "leave", "info", "Guest", ""),
+        ]
+        for i, (src, kind, level, name, text) in enumerate(lines):
+            c.execute("""INSERT INTO console_lines (at, source, kind, level, name, text)
+                         VALUES (now() - make_interval(secs => %s), %s, %s, %s, %s, %s)""",
+                      ((len(lines) - i) * 7, src, kind, level, name, text))
 
 
 def main():
@@ -69,7 +95,7 @@ def main():
                    "/c/" + game.make_link_token(LINK_KEY, "Newbie_1", False)],
         "signed_in": ["/account", "/account?name=Newbie_1", "/admin/", "/admin/requests", "/admin/people",
                       "/admin/people/1", "/admin/people/1/merge?into=2", "/admin/worlds", "/admin/online",
-                      "/admin/security", "/admin/log", "/admin/approvers"],
+                      "/admin/security", "/admin/console", "/admin/log", "/admin/approvers"],
         # signed in, the game link shows the form (offline: password fields)
         "link": "/c/" + game.make_link_token(LINK_KEY, "Newbie_2", False),
         # the end-to-end flow (flow.mjs): one fresh game link per browser and account type

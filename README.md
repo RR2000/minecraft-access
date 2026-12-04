@@ -13,7 +13,16 @@ app who may join, reports the state of the worlds and runs the commands of the a
   "Create an account". Then "My Minecraft accounts", rules, privacy, FAQ.
 - Panel for the admin: summary and alarms, requests, people and names (suspend, unlink, reset the game password with
   a link, merge two people, operator yes or no, reserved names), worlds (wake up, sleep, back up now), who is online
-  (kick, ban), security (refused logins, bursts, Home Assistant alarm), log, approvers.
+  (kick, ban), security (refused logins, bursts, Home Assistant alarm), console, log, approvers.
+- Console (admin only, never approvers): the live log of the proxy and of every world, the chat, joins, leaves and
+  moves between servers, with filters (source, chat or logs, level), search, pause and "follow new lines", times in
+  Europe/Rome. From the same page the admin sends a message to everyone, to one world or privately to one player
+  (shown in the game as **[Admin]**), and runs console commands on a running world (RCON through the plugin; every
+  command is recorded in the log with who ran it; `stop`, `op`, `deop`, `whitelist`, `save-off`, `save-on`, `reload`
+  and a few more are refused, the panel and the plugin own them). Lines are kept 3 days (at most 200,000), every IP
+  address becomes an `ip-<8 hex>` fingerprint before it is written, the words of private messages (`/msg`, `/tell`,
+  `/r`...) and the arguments of password commands (`/login`...) are hidden. The page updates every 2 seconds (short
+  polling: the app runs one gunicorn worker with a few threads, long-lived connections would hold them).
 - Approvers (added by the admin with their e-mail) see the requests and who is online, nothing else. Every request goes
   to all of them by mail with links that work only for them; the first one who decides closes it, the others get
   "already approved by X".
@@ -130,8 +139,10 @@ the database that the check refuses today and prints their row ids, never the na
   refused (it happened on develop; `tests/a11y/flow.mjs` catches it).
 - Limits per address in memory (sign-in, links, forms), on top of the ones of the reverse proxy.
 - No personal data in the logs: no access log, no addresses, no e-mails, no tokens. Refused logins keep a keyed
-  fingerprint of the address, never the address. Game passwords never leave the request that sets them, except as a
-  BCrypt hash.
+  fingerprint of the address, never the address. The console's lines too: every address in them becomes the same
+  kind of fingerprint before they are written, and they are deleted after 3 days. The app has no Docker access: the
+  plugin reads the container logs (read only, through its socket-proxy) and sends them. Game passwords never leave
+  the request that sets them, except as a BCrypt hash.
 - Links by mail (decisions, password reset) are signed, short-lived and need a sign-in plus a confirmation by POST:
   mail scanners that open links decide nothing.
 
@@ -205,8 +216,29 @@ after 2 minutes (plugin restarted). Poll every 3 seconds.
 | `sleep` | `world` | stop the world (players go back to the lobby) |
 | `backup` | `world` | back the world up now |
 
+| `say` | `target` (`all`, `world`, `player`), `world` or `name`, `text` (plain text, 256 characters at most) | send the admin's message: to everyone, to the players of a world, or privately to one player (`failed` if not online). Not run if older than 2 minutes |
+| `console` | `world`, `command` (without `/`, 200 characters at most) | run it through RCON on the world if it is running (`failed` otherwise), answer = the RCON output (500 characters). Not run if older than 2 minutes; the plugin refuses the same commands as the app |
+
 Then `POST /commands/<id>` with `{"result": "done"}` or `{"result": "failed", "message": "short reason"}` (500
 characters at most, shown in the panel). A player who is not online is `done` for `lobby` and `kick`.
+
+### Console: `POST /console`
+
+```json
+{"lines": [{"source": "proxy", "kind": "log", "at": "2026-12-04T18:00:00.123456789Z",
+            "text": "[18:00:00 INFO]: [connected player] Friend_1 (/203.0.113.9:51234) has connected"},
+           {"source": "sbambapuncs", "kind": "chat", "at": "2026-12-04T18:00:01Z", "name": "Friend_1", "text": "hi"},
+           {"source": "proxy", "kind": "join", "at": "2026-12-04T18:00:00Z", "name": "Friend_1"}]}
+```
+
+Up to 500 lines per call. `source`: `proxy`, a world, `lobby` or another Velocity server (`[a-z0-9_-]`). `kind`:
+`log` (a line of a container log, as Docker gives it, the `[HH:MM:SS LEVEL]:` head included: the app reads the level
+from it; an optional `level` `warn`/`error` for the plugin's own notes), `chat` (only players past the gate and the
+login: never the waiting room or the login limbo), `join`, `leave`, `switch` (`source` = where the player went);
+these four need `name`. `at`: the time of the line (Docker's timestamp for logs). Commands are never sent. The app
+replaces every IP address with a keyed fingerprint, hides private messages and password arguments, drops Paper's own
+copy of the chat (`<Name> text`, the plugin already sends it) and keeps the lines 3 days. Answer `{"ok": true,
+"saved": n}`. Send every 2 seconds; keep the lines while the app does not answer.
 
 ### Refused logins: `POST /refused`
 

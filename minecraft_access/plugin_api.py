@@ -143,6 +143,8 @@ def command_done(cid):
         if not r:
             abort(404)
         db.event(cur, "command_" + result, None, (r["args"] or {}).get("name"), command=cid, kind=r["kind"])
+        from . import console
+        console.on_result(cur, r["kind"], r["args"], result, msg)
     return jsonify({"ok": True})
 
 
@@ -219,6 +221,8 @@ def housekeeping():
         cur.execute("DELETE FROM commands WHERE closed_at < now() - interval '30 days'")
         cur.execute("DELETE FROM events WHERE at < now() - interval '400 days'")
         cur.execute("DELETE FROM online WHERE updated_at < now() - interval '3 minutes'")
+        from . import console
+        console.housekeeping(cur)
         cur.execute("SELECT updated_at FROM worlds WHERE name = '_proxy'")
         proxy = cur.fetchone()
     if proxy and proxy["updated_at"] < datetime.now(timezone.utc) - timedelta(minutes=5):

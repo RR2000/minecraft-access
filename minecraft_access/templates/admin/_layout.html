@@ -6,7 +6,8 @@
   {% set nav = tx('a_nav') %}
   {% set items = [('admin.summary', 'summary'), ('admin.requests', 'requests'), ('admin.people', 'people'),
                   ('admin.worlds', 'worlds'), ('admin.online', 'online'), ('admin.security', 'security'),
-                  ('admin.log_page', 'log'), ('admin.approvers', 'approvers')]
+                  ('admin.console', 'console'), ('admin.log_page', 'log'),
+                  ('admin.approvers', 'approvers')]
      if user.role == 'admin' else [('admin.requests', 'requests'), ('admin.online', 'online')] %}
   {% for ep, key in items %}
     <li><a href="{{ url_for(ep) }}"{% if request.endpoint == ep %} aria-current="page"{% endif %}>{{ nav[key] }}</a></li>
