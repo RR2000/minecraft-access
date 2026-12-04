@@ -80,14 +80,14 @@ From the site, "Add a name" only explains the same path: join the server with th
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Postgres (`minecraft` by default) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | mail (Brevo, STARTTLS); empty password = no mail |
 | `MC_MAIL_FROM`, `MC_MAIL_FROM_NAME` | sender, default `noreply@raoulrondinella.dev`, "Minecraft · raoulrondinella.dev" |
-| `MC_HA_WEBHOOK_BASE`, `MC_HA_WEBHOOK_ID` | Home Assistant webhook for alarms and new requests; empty id = off |
+| `MC_HA_WEBHOOK_BASE`, `MC_HA_WEBHOOK_ID` | Home Assistant webhook for alarms and new requests: base address (e.g. `http://<home-assistant>:8123/api/webhook/`, no default) and id; empty id = off, an id without the base refuses to start |
 | `MC_SERVER_ADDRESS` | address shown on the pages, default `raoulrondinella.dev` (port 25565, never written) |
 | `MC_ENV_LABEL` | non-empty = a "test environment" banner on every page (develop) |
 | `MC_PLUGIN_PORT`, `MC_PLUGIN_NETS` | port of the plugin API (8081) and the networks it accepts (private ranges) |
 | `MC_BURST_THRESHOLD`, `MC_SESSION_HOURS` | refused logins in 10 minutes that make a burst (10); session length (12 h) |
 
 The four keys must be different. The app refuses to start with short or equal keys, without issuer or client id, or
-with a non-https issuer.
+with a non-https issuer, or with a Home Assistant webhook id but no base address.
 
 Zitadel app: web application, authorization code with PKCE, redirect `<base>/auth/callback`, post-logout redirect
 `<base>/`. The app reads `sub`, `email`, `email_verified` and `name` from userinfo and refuses unverified e-mails.
