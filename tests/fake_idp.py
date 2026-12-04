@@ -29,6 +29,10 @@ class FakeIdp:
         self.authorize_requests = []
         self.fail_token = False
         self.wrong_nonce = False
+        # the user API v2 (POST /v2/users with inUserIdsQuery), for the name sync: {sub: {"displayName": ...}}
+        self.directory = {}
+        self.directory_token = "T" * 40
+        self.directory_down = False
         self.srv = None
 
     @property
@@ -94,7 +98,19 @@ class FakeIdp:
 
             def do_POST(self):
                 n = int(self.headers.get("Content-Length") or 0)
-                form = dict(urllib.parse.parse_qsl(self.rfile.read(n).decode()))
+                raw = self.rfile.read(n).decode()
+                if self.path == "/v2/users":
+                    if idp.directory_down:
+                        return self.send_json(503, {"message": "down"})
+                    if self.headers.get("Authorization") != "Bearer " + idp.directory_token:
+                        return self.send_json(401, {"message": "unauthenticated"})
+                    q = json.loads(raw)
+                    ids = q["queries"][0]["inUserIdsQuery"]["userIds"]
+                    found = [{"userId": i, "username": i + "@example.invalid",
+                              "human": {"profile": {"displayName": idp.directory[i]}}}
+                             for i in ids if i in idp.directory]
+                    return self.send_json(200, {"details": {"totalResult": str(len(found))}, "result": found})
+                form = dict(urllib.parse.parse_qsl(raw))
                 if self.path != "/token":
                     return self.send_json(404, {})
                 auth = self.headers.get("Authorization", "")

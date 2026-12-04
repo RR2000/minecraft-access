@@ -108,13 +108,30 @@ def create_app(cfg=None):
 
 
 def start_background(app):
+    """Housekeeping every 5 minutes; names from Zitadel every MC_NAME_SYNC_MINUTES (the first time 1 minute after the
+    start), only with a token (README, "Names follow the login")."""
     def loop():
-        from . import plugin_api
+        from . import directory, plugin_api, service
+        cfg = app.config["MC"]
+        next_housekeeping = time.monotonic() + 300
+        next_sync = time.monotonic() + 60
         while True:
-            time.sleep(300)
-            try:
-                with app.app_context():
-                    plugin_api.housekeeping()
-            except Exception:  # noqa: BLE001
-                log.exception("housekeeping failed")
+            time.sleep(30)
+            now = time.monotonic()
+            if now >= next_housekeeping:
+                next_housekeeping = now + 300
+                try:
+                    with app.app_context():
+                        plugin_api.housekeeping()
+                except Exception:  # noqa: BLE001
+                    log.exception("housekeeping failed")
+            if directory.enabled(cfg) and now >= next_sync:
+                next_sync = now + 60 * cfg["NAME_SYNC_MINUTES"]
+                try:
+                    with app.app_context():
+                        service.sync_names()
+                except directory.Unavailable:
+                    pass                    # already logged, without names; the next round tries again
+                except Exception:  # noqa: BLE001
+                    log.exception("name sync failed")
     threading.Thread(target=loop, daemon=True, name="housekeeping").start()

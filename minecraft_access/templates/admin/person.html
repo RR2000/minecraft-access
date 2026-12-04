@@ -12,7 +12,12 @@
     <dt>{{ t('a_created') }}</dt><dd>{{ when(p.created_at) }}</dd>
     <dt>{{ t('a_last_login') }}</dt><dd>{{ when(p.last_login) or '—' }}</dd>
     <dt>{{ t('a_language') }}</dt><dd>{{ p.lang }}</dd>
+    <dt>{{ t('a_name_source') }}</dt><dd>{{ t('a_name_synced', when=ago(p.name_synced_at)) if p.name_synced_at else '—' }}</dd>
   </dl>
+  {% if sync %}
+  <form method="post" action="{{ url_for('admin.refresh_name', pid=p.id) }}" class="inline-actions">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small" type="submit">{{ t('a_refresh_name') }}</button></form>
+  {% endif %}
   <form method="post" action="{{ url_for('admin.person_note', pid=p.id) }}" class="form">
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label for="note">{{ t('a_note') }}</label>

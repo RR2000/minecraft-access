@@ -3,7 +3,7 @@ import logging
 
 from flask import current_app
 
-from . import db, game, notify
+from . import db, directory, game, notify
 from .db import Jsonb
 from .texts import TEXTS
 
@@ -27,10 +27,11 @@ def sign_in(claims, lang):
     email = claims["email"] if claims["email_verified"] else None
     with db.tx() as cur:
         cur.execute(
-            """INSERT INTO people (sub, email, email_verified, name, lang, last_login)
-               VALUES (%(sub)s, %(email)s, %(ver)s, %(name)s, %(lang)s, now())
+            """INSERT INTO people (sub, email, email_verified, name, lang, last_login, name_synced_at)
+               VALUES (%(sub)s, %(email)s, %(ver)s, %(name)s, %(lang)s, now(), now())
                ON CONFLICT (sub) DO UPDATE SET email = EXCLUDED.email, email_verified = EXCLUDED.email_verified,
-                   name = COALESCE(EXCLUDED.name, people.name), lang = EXCLUDED.lang, last_login = now()
+                   name = COALESCE(EXCLUDED.name, people.name), lang = EXCLUDED.lang, last_login = now(),
+                   name_synced_at = now()
                RETURNING id, (xmax = 0) AS created""",
             {"sub": claims["sub"], "email": claims["email"], "ver": claims["email_verified"], "name": claims["name"],
              "lang": lang})
@@ -50,6 +51,33 @@ def sign_in(claims, lang):
             db.event(cur, "person_created", p["id"])
         db.event(cur, "sign_in", p["id"])
     return p["id"]
+
+
+def sync_names(person_id=None):
+    """Names follow Zitadel: reads the current name of every person (or of one) and updates people.name.
+    Returns (checked, changed, missing); missing = not found in Zitadel (deleted, or outside what the machine user may
+    read): their name stays as it is. Raises directory.Unavailable. The log and the events never hold names."""
+    if person_id is None:
+        people = db.all_rows("SELECT id, sub, name FROM people")
+    else:
+        people = db.all_rows("SELECT id, sub, name FROM people WHERE id = %s", (person_id,))
+    found = directory.names(cfg(), [p["sub"] for p in people])
+    changed = 0
+    with db.tx() as cur:
+        for p in people:
+            if p["sub"] not in found:
+                continue
+            name = found[p["sub"]]
+            if name is not None and name != p["name"]:
+                cur.execute("UPDATE people SET name = %s, name_synced_at = now() WHERE id = %s", (name, p["id"]))
+                db.event(cur, "name_synced", p["id"])
+                changed += 1
+            else:
+                cur.execute("UPDATE people SET name_synced_at = now() WHERE id = %s", (p["id"],))
+    missing = len(people) - sum(1 for p in people if p["sub"] in found)
+    if person_id is None:
+        log.info("name sync: %d people, %d changed, %d not found", len(people), changed, missing)
+    return len(people), changed, missing
 
 
 # ------------------------------------------------------------------------------------------- linking a name
