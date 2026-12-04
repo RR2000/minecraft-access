@@ -81,6 +81,9 @@ From the site, "Add a name" only explains the same path: join the server with th
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | mail (Brevo, STARTTLS); empty password = no mail |
 | `MC_MAIL_FROM`, `MC_MAIL_FROM_NAME` | sender, default `noreply@raoulrondinella.dev`, "Minecraft · raoulrondinella.dev" |
 | `MC_HA_WEBHOOK_BASE`, `MC_HA_WEBHOOK_ID` | Home Assistant webhook for alarms and new requests: base address (e.g. `http://<home-assistant>:8123/api/webhook/`, no default) and id; empty id = off, an id without the base refuses to start |
+| `MC_ZITADEL_TOKEN` | token of a machine user that may only read users in Zitadel: the names of the people follow Zitadel (below, "Names follow the login"); empty = a name changes only at that person's next sign-in |
+| `MC_ZITADEL_API`, `MC_NAME_SYNC_MINUTES` | Zitadel address for that (default: the issuer) and how often the names are read again (15) |
+| `MC_NAME_CHECK_URL` | the shared check of offensive names, e.g. `http://auth_name-check:8080` (below, "Offensive names"); empty = no check |
 | `MC_SERVER_ADDRESS` | address shown on the pages, default `raoulrondinella.dev` (port 25565, never written) |
 | `MC_ENV_LABEL` | non-empty = a "test environment" banner on every page (develop) |
 | `MC_PLUGIN_PORT`, `MC_PLUGIN_NETS` | port of the plugin API (8081) and the networks it accepts (private ranges) |
@@ -91,6 +94,31 @@ with a non-https issuer, or with a Home Assistant webhook id but no base address
 
 Zitadel app: web application, authorization code with PKCE, redirect `<base>/auth/callback`, post-logout redirect
 `<base>/`. The app reads `sub`, `email`, `email_verified` and `name` from userinfo and refuses unverified e-mails.
+
+### Names follow the login
+
+Zitadel is the only source of a person's name: the app never lets anyone edit it. The name is read at every sign-in
+and, with `MC_ZITADEL_TOKEN`, every `MC_NAME_SYNC_MINUTES` for all the known people (Zitadel user API v2, `POST
+/v2/users` with the subjects, which are the Zitadel user ids): a name changed in Zitadel (by the person or by an
+admin) reaches the panel within minutes, without a new sign-in. The panel has "Read the name from the login now" on a
+person and "Read all names from the login now" on *People*; from the host:
+`flask --app minecraft_access.wsgi sync-names`. A person Zitadel no longer knows (or the machine user may not read)
+keeps the last name. The name is stored only in `people.name`: requests, the log and the pages join it, so they show
+the current one; mails already sent keep the name they had. The log records that a name changed, never the name.
+
+The token belongs to a machine user that may only read users (the homelab creates it and hands it to the app; the
+organisations it may read are the ones whose people sign in here).
+
+### Offensive names
+
+A new Minecraft name (a name the admin did not reserve) is sent to a shared check before the form: the name-check
+service of the single sign-on stack, which also stops offensive names at registration and profile changes in Zitadel.
+`POST <MC_NAME_CHECK_URL>/check` with `{"names": ["..."]}` answers `{"allowed": true|false}`. If it refuses, the page
+says *This name is not allowed* and nothing is stored; if it does not answer, the page says to try again in a few
+minutes and nothing is stored either (fail-closed: the check runs next to the sign-in the player has just used, so it
+is down only when signing in is down too). The word list is private and never in this repository: the tests use a
+fake check that refuses a fake word. `flask --app minecraft_access.wsgi check-names` (read only) counts the names in
+the database that the check refuses today and prints their row ids, never the names.
 
 ## Security
 

@@ -1,10 +1,13 @@
 """Commands for the admin on the host, inside the app container (same database and rules as the panel):
 
     docker exec <container of minecraft_web> flask --app minecraft_access.wsgi reserve-names [--premium] [--operator] NAME...
+    docker exec <container of minecraft_web> flask --app minecraft_access.wsgi check-names
+    docker exec <container of minecraft_web> flask --app minecraft_access.wsgi sync-names
 """
 import click
+from flask import current_app
 
-from . import game, service
+from . import db, directory, game, namecheck, service
 
 
 def register(app):
@@ -20,3 +23,29 @@ def register(app):
         added, updated, unchanged = service.reserve_names(list(names), premium, operator)
         click.echo(f"reserved {added}, updated {updated}, already there {unchanged} "
                    f"({'premium' if premium else 'offline'}{', operator' if operator else ''})")
+
+    @app.cli.command("check-names")
+    def check_names():
+        """Read only: Minecraft names that the name check refuses today. Prints counts and row ids, never names."""
+        cfg = current_app.config["MC"]
+        if not namecheck.enabled(cfg):
+            raise click.ClickException("MC_NAME_CHECK_URL is empty: no name check configured")
+        rows = db.all_rows("SELECT id, name, status FROM names ORDER BY id")
+        try:
+            refused = [r for r in rows if not namecheck.allowed(cfg, r["name"])]
+        except namecheck.Unavailable:
+            raise click.ClickException("the name check does not answer") from None
+        click.echo(f"NAMES checked={len(rows)} refused={len(refused)}")
+        for r in refused:
+            click.echo(f"  name id {r['id']} ({r['status']})")
+
+    @app.cli.command("sync-names")
+    def sync_names():
+        """Names of the people from Zitadel now (the app does it by itself every MC_NAME_SYNC_MINUTES)."""
+        if not directory.enabled(current_app.config["MC"]):
+            raise click.ClickException("MC_ZITADEL_TOKEN is empty: names are read only at each sign-in")
+        try:
+            checked, changed, missing = service.sync_names()
+        except directory.Unavailable:
+            raise click.ClickException("Zitadel does not answer") from None
+        click.echo(f"PEOPLE checked={checked} changed={changed} not_found={missing}")

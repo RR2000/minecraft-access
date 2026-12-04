@@ -13,6 +13,7 @@ from minecraft_access import config as config_mod
 from minecraft_access import oidc
 from minecraft_access.security import limiter
 from tests.fake_idp import FakeIdp
+from tests.fake_namecheck import FakeNameCheck
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB = {
@@ -49,7 +50,14 @@ def idp():
 
 
 @pytest.fixture(scope="session")
-def app(idp):
+def namecheck():
+    n = FakeNameCheck().start()
+    yield n
+    n.stop()
+
+
+@pytest.fixture(scope="session")
+def app(idp, namecheck):
     migrate_if_needed()
     env = {
         "MC_BASE_URL": BASE, "MC_SESSION_KEY": SESSION_KEY, "MC_SIGNING_KEY": SIGNING_KEY, "MC_LINK_KEY": LINK_KEY,
@@ -58,6 +66,7 @@ def app(idp):
         "MC_OIDC_SIGNUP_ORG_ID": "424242", "MC_OIDC_ALLOW_HTTP": "1", "MC_BACKGROUND": "0",
         "MC_ADMIN_EMAILS": "raoul@example.invalid", "MC_HA_WEBHOOK_ID": "ha-webhook-id-for-tests",
         "MC_HA_WEBHOOK_BASE": "http://home-assistant.invalid:8123/api/webhook/",
+        "MC_NAME_CHECK_URL": namecheck.url, "MC_ZITADEL_TOKEN": idp.directory_token,
         "DB_HOST": DB["host"], "DB_PORT": str(DB["port"]), "DB_NAME": DB["dbname"], "DB_USER": DB["user"],
         "DB_PASSWORD": DB["password"],
     }
@@ -70,7 +79,7 @@ def app(idp):
 
 
 @pytest.fixture(autouse=True)
-def clean(app, idp):
+def clean(app, idp, namecheck):
     with psycopg.connect(**DB, autocommit=True) as c:
         c.execute(f"TRUNCATE {', '.join(TABLES)} RESTART IDENTITY CASCADE")
     notify.outbox = []
@@ -79,6 +88,10 @@ def clean(app, idp):
     idp.next_user = None
     idp.fail_token = False
     idp.wrong_nonce = False
+    idp.directory = {}
+    idp.directory_down = False
+    namecheck.down = False
+    namecheck.calls = []
     yield
     notify.outbox = None
 

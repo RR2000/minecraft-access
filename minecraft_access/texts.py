@@ -111,6 +111,10 @@ EN = {
     "link_suspended": "The name <strong>{name}</strong> is suspended. Write to Raoul.",
     "link_mine_active": "<strong>{name}</strong> is already linked to your account and active: go ahead and join.",
     "link_mine_pending": "<strong>{name}</strong> is already linked to your account and waiting for approval.",
+    "link_not_allowed": "The name <strong>{name}</strong> is not allowed on this server. Play with another Minecraft "
+                        "name.",
+    "link_check_unavailable": "We cannot check the name <strong>{name}</strong> right now. Try again in a few minutes "
+                              "(join the server again for a new link).",
     "done_h": "Request sent",
     "done": "<strong>{name}</strong> is linked to your account and the request is sent. <strong>Go back to "
             "Minecraft and wait</strong>: as soon as an approver says yes you are moved in automatically (the "
@@ -333,6 +337,11 @@ EN = {
     "a_player": "player",
     "a_created": "Created",
     "a_language": "Language",
+    "a_name_source": "Name",
+    "a_name_synced": "from the login, read {when}",
+    "a_refresh_name": "Read the name from the login now",
+    "a_refresh_names": "Read all names from the login now",
+    "a_refresh_names_hint": "Names follow the login: they are read again on their own every few minutes.",
     "a_note": "Who is it (note)",
     "a_save": "Save",
     "a_reset_box": "Link for the new password (it lasts 24 hours and works once), also sent by e-mail if the person "
@@ -418,6 +427,11 @@ EN = {
     "f_invalid_names": "Invalid names, nothing saved: {names}",
     "f_reserved": "Reserved {added} names, {updated} updated ({existing} already there).",
     "f_note": "Note saved.",
+    "f_synced": "Names read from the login: {checked} people, {changed} changed, {missing} not found.",
+    "f_sync_changed": "Name updated from the login.",
+    "f_sync_same": "The name is the same as in the login.",
+    "f_sync_missing": "This person is not in the login any more (or not readable): the name stays as it is.",
+    "f_sync_unavailable": "The login does not answer: try again in a few minutes.",
     "f_name_done": "{name}: done ({action}).",
     "f_merged": "People merged.",
     "f_world_cmd": "{world}: \"{action}\" queued for the plugin.",
@@ -536,6 +550,10 @@ IT = {
     "link_suspended": "Il nome <strong>{name}</strong> è sospeso. Scrivi a Raoul.",
     "link_mine_active": "<strong>{name}</strong> è già collegato al tuo account ed è attivo: entra pure.",
     "link_mine_pending": "<strong>{name}</strong> è già collegato al tuo account e aspetta l'approvazione.",
+    "link_not_allowed": "Il nome <strong>{name}</strong> non è ammesso su questo server. Gioca con un altro nome "
+                        "Minecraft.",
+    "link_check_unavailable": "In questo momento non riusciamo a controllare il nome <strong>{name}</strong>. Riprova "
+                              "tra qualche minuto (rientra nel server per un link nuovo).",
     "done_h": "Richiesta inviata",
     "done": "<strong>{name}</strong> è collegato al tuo account e la richiesta è partita. <strong>Torna su "
             "Minecraft e aspetta</strong>: appena un approvatore dice di sì entri da solo (la sala d'attesa ti tiene "
@@ -749,6 +767,11 @@ IT = {
     "a_player": "giocatore",
     "a_created": "Creata",
     "a_language": "Lingua",
+    "a_name_source": "Nome",
+    "a_name_synced": "dal login, letto {when}",
+    "a_refresh_name": "Rileggi adesso il nome dal login",
+    "a_refresh_names": "Rileggi adesso tutti i nomi dal login",
+    "a_refresh_names_hint": "I nomi seguono il login: si rileggono da soli ogni pochi minuti.",
     "a_note": "Chi è (nota)",
     "a_save": "Salva",
     "a_reset_box": "Link per la nuova password (vale 24 ore, una volta sola), mandato anche per mail se la persona "
@@ -833,6 +856,11 @@ IT = {
     "f_invalid_names": "Nomi non validi, niente salvato: {names}",
     "f_reserved": "Riservati {added} nomi, {updated} aggiornati ({existing} c'erano già).",
     "f_note": "Nota salvata.",
+    "f_synced": "Nomi letti dal login: {checked} persone, {changed} cambiati, {missing} non trovati.",
+    "f_sync_changed": "Nome aggiornato dal login.",
+    "f_sync_same": "Il nome è uguale a quello del login.",
+    "f_sync_missing": "Questa persona non c'è più nel login (o non si può leggere): il nome resta com'è.",
+    "f_sync_unavailable": "Il login non risponde: riprova tra qualche minuto.",
     "f_name_done": "{name}: fatto ({action}).",
     "f_merged": "Persone unite.",
     "f_world_cmd": "{world}: comando «{action}» in coda per il plugin.",

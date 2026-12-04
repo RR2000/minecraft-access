@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request, url_for
 
-from . import db, game, notify, oidc, service
+from . import db, game, namecheck, notify, oidc, service
 from .security import (LANG_COOKIE, LOGIN_COOKIE, SESSION_COOKIE, check_csrf, clear_cookie, create_session,
                        end_session, get_login_state, limit, login_required, put_login_state)
 from .texts import TEXTS
@@ -180,13 +180,21 @@ def game_link(token):
     if not g.user:
         return render_template("login.html", next=f"/c/{token}", link_name=name, error=None)
     status = service.link_status(g.user, name)
+    if status == "free":
+        # a new name (reserved ones were written by the admin): no offensive names in the game (README, "Offensive
+        # names"); fail-closed, the check sits next to the sign-in the player just used
+        try:
+            if not namecheck.allowed(cfg(), name):
+                status = "not_allowed"
+        except namecheck.Unavailable:
+            status = "check_unavailable"
     active = db.one("SELECT count(*) AS n FROM names WHERE person_id = %s AND status = 'active'", (g.user["id"],))["n"]
     ctx = {"claims": claims, "status": status, "ask_who": active == 0 and not g.user["role"],
            "errors": {}, "values": {}}
     if request.method == "POST":
         check_csrf()
     if request.method == "GET" or status not in ("free", "claim"):
-        return render_template("link.html", **ctx)
+        return render_template("link.html", **ctx), {"not_allowed": 409, "check_unavailable": 503}.get(status, 200)
     limit("link_post", 10, 600)
     f = request.form
     message = " ".join(f.get("who", "").split())

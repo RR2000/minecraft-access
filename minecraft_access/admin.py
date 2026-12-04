@@ -3,7 +3,7 @@ import re
 
 from flask import Blueprint, abort, current_app, flash, g, redirect, render_template, request, url_for
 
-from . import db, game, notify, plugin_api, service
+from . import db, directory, game, notify, plugin_api, service
 from .security import role_required
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
@@ -131,7 +131,37 @@ def people():
                               OR EXISTS (SELECT 1 FROM names n WHERE n.person_id = p.id AND lower(n.name) LIKE %s)
                            ORDER BY p.last_login DESC NULLS LAST LIMIT 200""", (q, like, like, like))
     unowned = db.all_rows("SELECT * FROM names WHERE person_id IS NULL ORDER BY lower(name)")
-    return render_template("admin/people.html", rows=rows, q=q, unowned=unowned)
+    return render_template("admin/people.html", rows=rows, q=q, unowned=unowned, sync=directory.enabled(cfg()))
+
+
+@bp.post("/people/names")
+@role_required(*ADMIN)
+def refresh_names():
+    """Names follow Zitadel: read them all now (the background does it every MC_NAME_SYNC_MINUTES)."""
+    if not directory.enabled(cfg()):
+        abort(404)
+    try:
+        checked, changed, missing = service.sync_names()
+    except directory.Unavailable:
+        note("f_sync_unavailable")
+    else:
+        note("f_synced", checked=checked, changed=changed, missing=missing)
+    return redirect(url_for("admin.people"))
+
+
+@bp.post("/people/<int:pid>/name")
+@role_required(*ADMIN)
+def refresh_name(pid):
+    person_or_404(pid)
+    if not directory.enabled(cfg()):
+        abort(404)
+    try:
+        _, changed, missing = service.sync_names(pid)
+    except directory.Unavailable:
+        note("f_sync_unavailable")
+    else:
+        note("f_sync_missing" if missing else ("f_sync_changed" if changed else "f_sync_same"))
+    return redirect(url_for("admin.person", pid=pid))
 
 
 @bp.post("/reserve")
@@ -161,7 +191,8 @@ def person(pid):
     names = db.all_rows("SELECT * FROM names WHERE person_id = %s ORDER BY lower(name)", (pid,))
     reqs = db.all_rows("""SELECT r.*, n.name FROM requests r JOIN names n ON n.id = r.name_id
                            WHERE r.person_id = %s ORDER BY r.id DESC LIMIT 20""", (pid,))
-    return render_template("admin/person.html", p=p, names=names, reqs=reqs, reset=request.args.get("reset"))
+    return render_template("admin/person.html", p=p, names=names, reqs=reqs, reset=request.args.get("reset"),
+                           sync=directory.enabled(cfg()))
 
 
 @bp.post("/people/<int:pid>/note")

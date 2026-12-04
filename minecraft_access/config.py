@@ -38,6 +38,13 @@ def load(env=None):
         "OIDC_SIGNUP_ORG_ID": e.get("MC_OIDC_SIGNUP_ORG_ID", ""),
         "OIDC_ALLOW_HTTP": e.get("MC_OIDC_ALLOW_HTTP", "") == "1",
         "ADMIN_EMAILS": [x.lower() for x in _list(e.get("MC_ADMIN_EMAILS", "raoul@raoulrondinella.dev"))],
+        # names of the people follow Zitadel: a read-only machine user (token) reads the profiles of the known subjects
+        # (README, "Names follow the login"); empty token = only at each person's sign-in
+        "ZITADEL_API": e.get("MC_ZITADEL_API", "").rstrip("/") or e.get("MC_OIDC_ISSUER", "").rstrip("/"),
+        "ZITADEL_TOKEN": e.get("MC_ZITADEL_TOKEN", ""),
+        "NAME_SYNC_MINUTES": int(e.get("MC_NAME_SYNC_MINUTES", "15")),
+        # the shared check of offensive names (name-check of the auth stack); empty = no check
+        "NAME_CHECK_URL": e.get("MC_NAME_CHECK_URL", "").rstrip("/"),
         "DB": {
             "host": e.get("DB_HOST", "localhost"),
             "port": int(e.get("DB_PORT", "5432")),
@@ -78,6 +85,12 @@ def check(c):
         raise ConfigError("MC_OIDC_ISSUER must be https")
     if not c["BASE_URL"].startswith("https://") and not c["OIDC_ALLOW_HTTP"]:
         raise ConfigError("MC_BASE_URL must be https")
+    if c["ZITADEL_TOKEN"] and not c["ZITADEL_API"].startswith("https://") and not c["OIDC_ALLOW_HTTP"]:
+        raise ConfigError("MC_ZITADEL_API must be https")
+    if c["NAME_CHECK_URL"] and not re.match(r"https?://[^/\s]+$", c["NAME_CHECK_URL"]):
+        raise ConfigError("MC_NAME_CHECK_URL must be an http(s) address without a path, e.g. http://auth_name-check:8080")
+    if c["NAME_SYNC_MINUTES"] < 1:
+        raise ConfigError("MC_NAME_SYNC_MINUTES: at least 1")
     if c["HA_WEBHOOK_ID"] and not c["HA_WEBHOOK_BASE"]:
         raise ConfigError("MC_HA_WEBHOOK_BASE is required when MC_HA_WEBHOOK_ID is set")
     if c["HA_WEBHOOK_BASE"] and not re.match(r"https?://[^/\s]+/", c["HA_WEBHOOK_BASE"]):
