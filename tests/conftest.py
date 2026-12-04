@@ -24,7 +24,7 @@ DB = {
     "password": os.environ.get("MC_TEST_DB_PASSWORD", "minecraft"),
 }
 TABLES = ["commands", "events", "requests", "sessions", "approvers", "names", "people", "worlds", "online",
-          "refused_logins", "used_links", "alarms"]
+          "refused_logins", "used_links", "alarms", "console_lines"]
 BASE = "https://minecraft.test"
 PLUGIN = "http://10.0.1.5:8081"
 LINK_KEY = "L" * 40

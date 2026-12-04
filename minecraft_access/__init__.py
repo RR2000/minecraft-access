@@ -36,7 +36,7 @@ def create_app(cfg=None):
                       SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", TESTING=cfg["TESTING"])
     db.init(cfg)
 
-    from . import admin, cli, plugin_api, views
+    from . import admin, cli, console, plugin_api, views  # noqa: F401 - console adds routes to admin and plugin
     app.register_blueprint(views.bp)
     app.register_blueprint(admin.bp)
     app.register_blueprint(plugin_api.bp)

@@ -28,7 +28,9 @@ def alarms():
         out.append(t["a_alarm_never"])
     elif proxy["silent"]:
         out.append(t["a_alarm_silent"])
-    failed = db.one("SELECT count(*) AS n FROM commands WHERE status = 'failed' AND closed_at > now() - interval '1 day'")
+    # a message to a player who left or a console command that failed is shown in the console, not an alarm
+    failed = db.one("SELECT count(*) AS n FROM commands WHERE status = 'failed' AND kind NOT IN ('say', 'console') "
+                    "AND closed_at > now() - interval '1 day'")
     if failed["n"]:
         out.append(t["a_alarm_failed"].format(n=failed["n"]))
     stuck = db.one("SELECT count(*) AS n FROM commands WHERE status IN ('new', 'taken') "

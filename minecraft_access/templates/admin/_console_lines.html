@@ -1,0 +1,30 @@
+{#- Lines of the console: the page renders them, and lines.json sends the same markup to console.js. -#}
+{%- set kinds = tx('c_kind') -%}
+{%- set levels = tx('c_level_name') -%}
+{%- for r in rows -%}
+{%- set day = when(r.at, '%d/%m/%Y') -%}
+<div class="cl" data-id="{{ r.id }}" data-kind="{{ r.kind }}" data-level="{{ r.level }}">
+<time datetime="{{ r.at.isoformat() }}" title="{{ day }} {{ when(r.at, '%H:%M:%S') }}"><span class="cl-day">{{ when(r.at, '%d/%m') }}</span> {{ when(r.at, '%H:%M:%S') }}</time>
+<span class="cl-src">{{ r.source }}</span>
+<span class="cl-msg">
+{%- if r.level != 'info' %}<span class="cl-lvl"><span aria-hidden="true">{{ '✖' if r.level == 'error' else '▲' }} </span>{{ levels[r.level] }}</span> {% endif -%}
+{%- if r.kind == 'chat' -%}
+<span class="visually-hidden">{{ kinds.chat }}, </span><span class="cl-name"><span aria-hidden="true">&lt;</span>{{ r.name }}<span aria-hidden="true">&gt;</span><span class="visually-hidden">:</span></span> {{ r.text }}
+{%- elif r.kind == 'join' -%}
+<span class="cl-ev"><span aria-hidden="true">→ </span><b>{{ r.name }}</b> {{ t('c_joined') }}</span>
+{%- elif r.kind == 'leave' -%}
+<span class="cl-ev"><span aria-hidden="true">← </span><b>{{ r.name }}</b> {{ t('c_left') }}</span>
+{%- elif r.kind == 'switch' -%}
+<span class="cl-ev"><span aria-hidden="true">⇄ </span><b>{{ r.name }}</b> {{ t('c_moved', world=r.source) }}</span>
+{%- elif r.kind == 'say' -%}
+<span class="cl-admin">[Admin <span aria-hidden="true">→</span><span class="visually-hidden">{{ t('c_to_word') }}</span> {{ t('c_to_private', name=r.name) if r.name else (r.source if r.source != 'proxy' else t('c_to_all')) }}]</span> {{ r.text }}{% if r.person_name %} <span class="cl-who">{{ t('c_by', who=r.person_name) }}</span>{% endif %}
+{%- elif r.kind == 'command' -%}
+<span class="visually-hidden">{{ kinds.command }}: </span><span class="cl-cmd"><span aria-hidden="true">› </span>{{ r.text }}</span>{% if r.person_name %} <span class="cl-who">{{ t('c_by', who=r.person_name) }}</span>{% endif %}
+{%- elif r.kind == 'result' -%}
+<span class="cl-res"><span aria-hidden="true">↳ </span><span class="visually-hidden">{{ kinds.result }}: </span>{{ r.text }}</span>
+{%- else -%}
+{{ r.text }}
+{%- endif -%}
+</span>
+</div>
+{% endfor -%}
