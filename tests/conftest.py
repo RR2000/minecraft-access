@@ -57,6 +57,7 @@ def app(idp):
         "MC_OIDC_ISSUER": idp.issuer, "MC_OIDC_CLIENT_ID": idp.client_id, "MC_OIDC_CLIENT_SECRET": idp.client_secret,
         "MC_OIDC_SIGNUP_ORG_ID": "424242", "MC_OIDC_ALLOW_HTTP": "1", "MC_BACKGROUND": "0",
         "MC_ADMIN_EMAILS": "raoul@example.invalid", "MC_HA_WEBHOOK_ID": "ha-webhook-id-for-tests",
+        "MC_HA_WEBHOOK_BASE": "http://home-assistant.invalid:8123/api/webhook/",
         "DB_HOST": DB["host"], "DB_PORT": str(DB["port"]), "DB_NAME": DB["dbname"], "DB_USER": DB["user"],
         "DB_PASSWORD": DB["password"],
     }

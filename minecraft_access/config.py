@@ -1,6 +1,7 @@
 """Settings from environment variables (README, "Configuration")."""
 import ipaddress
 import os
+import re
 
 
 class ConfigError(Exception):
@@ -9,6 +10,11 @@ class ConfigError(Exception):
 
 def _list(value):
     return [x.strip() for x in (value or "").split(",") if x.strip()]
+
+
+def _webhook_base(value):
+    value = (value or "").strip()
+    return value if not value or value.endswith("/") else value + "/"
 
 
 def load(env=None):
@@ -46,7 +52,8 @@ def load(env=None):
         "SMTP_PASSWORD": e.get("SMTP_PASSWORD", ""),
         "MAIL_FROM": e.get("MC_MAIL_FROM", "noreply@raoulrondinella.dev"),
         "MAIL_FROM_NAME": e.get("MC_MAIL_FROM_NAME", "Minecraft · raoulrondinella.dev"),
-        "HA_WEBHOOK_BASE": e.get("MC_HA_WEBHOOK_BASE", "http://192.168.69.99:8123/api/webhook/"),
+        # no default: the address of Home Assistant belongs to the deployment, never to this public repository
+        "HA_WEBHOOK_BASE": _webhook_base(e.get("MC_HA_WEBHOOK_BASE", "")),
         "HA_WEBHOOK_ID": e.get("MC_HA_WEBHOOK_ID", ""),
         # bursts of refused logins: this many from the same source (or for the same name) in 10 minutes
         "BURST_THRESHOLD": int(e.get("MC_BURST_THRESHOLD", "10")),
@@ -71,5 +78,9 @@ def check(c):
         raise ConfigError("MC_OIDC_ISSUER must be https")
     if not c["BASE_URL"].startswith("https://") and not c["OIDC_ALLOW_HTTP"]:
         raise ConfigError("MC_BASE_URL must be https")
+    if c["HA_WEBHOOK_ID"] and not c["HA_WEBHOOK_BASE"]:
+        raise ConfigError("MC_HA_WEBHOOK_BASE is required when MC_HA_WEBHOOK_ID is set")
+    if c["HA_WEBHOOK_BASE"] and not re.match(r"https?://[^/\s]+/", c["HA_WEBHOOK_BASE"]):
+        raise ConfigError("MC_HA_WEBHOOK_BASE must be an http(s) address, e.g. http://<home-assistant>:8123/api/webhook/")
     if not c["DB"]["password"] and not c["TESTING"]:
         raise ConfigError("DB_PASSWORD is required")
