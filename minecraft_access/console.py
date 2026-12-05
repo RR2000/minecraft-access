@@ -40,7 +40,7 @@ LEVEL_WORDS = {"INFO": "info", "DEBUG": "info", "TRACE": "info", "WARN": "warn",
                "ERROR": "error", "SEVERE": "error", "FATAL": "error"}
 CONTINUATION_RE = re.compile(r"^(\s+at |\s*\.\.\. \d+ more|Caused by: |\tat |Suppressed: )")
 # Paper's own copy of the chat ("<Name> hi", "[Not Secure] <Name> hi"): the plugin already reports the chat
-WORLD_CHAT_RE = re.compile(r"^(?:\[Not Secure\] )?<[A-Za-z0-9_]{3,16}> ")
+WORLD_CHAT_RE = re.compile(r"^(?:\[Not Secure\] )?<\.?[A-Za-z0-9_]{1,16}> ")
 IPV4_RE = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\.?\d)")
 IPV6_RE = re.compile(r"(?<![\w:.])(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![\w:])")
 # "<Name> issued server command: /msg Friend hi": the words of a private message stay private, passwords hidden

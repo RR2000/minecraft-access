@@ -10,7 +10,15 @@ import uuid
 
 import bcrypt
 
-NAME_RE = re.compile(r"^[A-Za-z0-9_]{3,16}$")
+# Java names, and Bedrock ones as Floodgate makes them: its username-prefix "." + the gamertag (spaces as "_"), 16
+# characters in all. A Java client can never use a name with the prefix.
+NAME_RE = re.compile(r"^(?:[A-Za-z0-9_]{3,16}|\.[A-Za-z0-9_]{1,15})$")
+BEDROCK_PREFIX = "."
+# The code a Bedrock player types on /code instead of clicking the link (minecraft-gate LinkCodes): 8 characters
+# without look-alikes (no 0 O 1 I L U), about 39 bits, for 10 minutes at most and once.
+CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ"
+CODE_RE = re.compile(r"^[" + CODE_ALPHABET + r"]{8}$")
+CODE_TTL = 10 * 60
 WORLD_RE = re.compile(r"^[a-z0-9_-]{1,32}$")
 LINK_TTL = 15 * 60
 PASSWORD_MIN = 8
@@ -20,6 +28,24 @@ BCRYPT_COST = 10               # the cost LibreLogin uses itself
 
 def valid_name(name):
     return isinstance(name, str) and bool(NAME_RE.match(name))
+
+
+def is_bedrock(name):
+    return isinstance(name, str) and name.startswith(BEDROCK_PREFIX)
+
+
+def plain_name(name):
+    """The name without the Bedrock prefix: what the offensive-name check reads."""
+    return name[len(BEDROCK_PREFIX):] if is_bedrock(name) else name
+
+
+def normal_code(text):
+    """What was typed, as the plugin made it: capitals, without spaces and dashes (K7M2-qx4p -> K7M2QX4P)."""
+    return "".join(ch for ch in str(text or "")[:40].upper() if ch.isalnum())
+
+
+def code_hash(key, code):
+    return hmac.new(key.encode(), b"code:" + code.encode(), hashlib.sha256).digest()
 
 
 def offline_uuid(name):

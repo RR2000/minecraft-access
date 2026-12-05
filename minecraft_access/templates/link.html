@@ -10,8 +10,8 @@
   <form class="card form" method="post" novalidate>
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <p class="kv"><span class="label">{{ t('link_kind') }}</span>
-      <strong>{{ t('link_premium') if claims.premium else t('link_offline') }}</strong></p>
-    <p class="hint">{{ t('link_premium_hint') if claims.premium else t('link_offline_hint') }}</p>
+      <strong>{{ t('link_bedrock') if claims.name.startswith('.') else t('link_premium') if claims.premium else t('link_offline') }}</strong></p>
+    <p class="hint">{{ t('link_bedrock_hint') if claims.name.startswith('.') else t('link_premium_hint') if claims.premium else t('link_offline_hint') }}</p>
     {% if not claims.premium %}{{ password_fields(errors) }}{% endif %}
     {% if ask_who %}
       <label for="who">{{ t('who') }}</label>

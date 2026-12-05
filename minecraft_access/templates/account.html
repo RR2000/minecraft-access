@@ -12,7 +12,7 @@
       <h2 class="h3">{{ n.name }}</h2>
       <span class="pill"><span class="dot" aria-hidden="true"></span>{{ tx('name_state')[n.status] }}</span>
     </div>
-    <p class="muted">{{ t('kind_premium') if n.premium else t('kind_offline') }}{% if n.operator %} · {{ t('operator') }}{% endif %}</p>
+    <p class="muted">{{ t('kind_bedrock') if n.name.startswith('.') else t('kind_premium') if n.premium else t('kind_offline') }}{% if n.operator %} · {{ t('operator') }}{% endif %}</p>
     {% if not n.premium and n.status in ('active', 'requested', 'suspended') %}
       <details{% if open_pw == n.id %} open{% endif %}>
         <summary>{{ t('change_pw') }}</summary>

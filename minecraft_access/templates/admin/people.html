@@ -30,7 +30,7 @@
   <thead><tr><th scope="col">{{ t('a_name') }}</th><th scope="col">{{ t('a_kind') }}</th><th scope="col">{{ t('a_status') }}</th><th scope="col">{{ t('a_actions') }}</th></tr></thead>
   <tbody>
   {% for n in unowned %}
-    <tr><td data-label="{{ t('a_name') }}">{{ n.name }}</td><td data-label="{{ t('a_kind') }}">{{ t('kind_premium') if n.premium else t('kind_offline') }}</td><td data-label="{{ t('a_status') }}">{{ tx('name_state')[n.status] }}</td>
+    <tr><td data-label="{{ t('a_name') }}">{{ n.name }}</td><td data-label="{{ t('a_kind') }}">{{ t('kind_bedrock') if n.name.startswith('.') else t('kind_premium') if n.premium else t('kind_offline') }}</td><td data-label="{{ t('a_status') }}">{{ tx('name_state')[n.status] }}</td>
       <td data-label="{{ t('a_actions') }}">{% if n.status == 'reserved' %}
         <form method="post" action="{{ url_for('admin.name_action', nid=n.id, action='release') }}" class="inline-actions" data-confirm="{{ t('a_release_confirm', name=n.name) }}">
           <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small" type="submit">{{ t('a_release_x', name=n.name) }}</button></form>

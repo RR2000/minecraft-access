@@ -94,6 +94,19 @@ EN = {
     "link_kind": "Account type",
     "link_premium": "Original (Microsoft)",
     "link_premium_hint": "The server checked your account with Mojang: no password to choose.",
+    "code_h": "Code from Minecraft Bedrock",
+    "code_lead": "Playing from a phone, tablet, console or Windows (Bedrock)? The waiting room shows you a code instead "
+                 "of a link: type it here to continue.",
+    "code_label": "Code",
+    "code_hint": "8 characters, like K7M2-QX4P. The dash and capitals do not matter. It works once, for 10 minutes.",
+    "code_go": "Continue",
+    "code_wrong": "This code is not valid: it may be mistyped, already used or expired. Join the server again for a "
+                  "new one.",
+    "code_too_many": "Too many tries. Wait a few minutes, then join the server again for a new code.",
+    "kind_bedrock": "Bedrock (Xbox)",
+    "link_bedrock": "Bedrock (Xbox account)",
+    "link_bedrock_hint": "Your Xbox account proved who you are: no password to choose.",
+    "a_bedrock": "Bedrock",
     "link_offline": "Offline",
     "link_offline_hint": "You play with a launcher without an account. Choose a game password: you will use it with "
                          "<code>/login</code> and it protects your name.",
@@ -330,7 +343,8 @@ EN = {
                       "(a reserved name nobody claimed yet takes the new type).",
     "a_reserve_premium": "Original (Microsoft) accounts",
     "a_reserve_premium_hint": "Leave it off for offline names: the server keeps them offline even if a Microsoft "
-                              "account has the same name. Reserve original and offline names separately.",
+                              "account has the same name. Reserve original and offline names separately. "
+                              "Bedrock names start with a dot (.Gamertag) and are always Xbox accounts.",
     "a_reserve": "Reserve",
     "a_not_verified": "(not verified)",
     "a_role": "Role",
@@ -533,6 +547,19 @@ IT = {
     "link_kind": "Tipo di account",
     "link_premium": "Originale (Microsoft)",
     "link_premium_hint": "Il server ha verificato il tuo account con Mojang: nessuna password da scegliere.",
+    "code_h": "Codice da Minecraft Bedrock",
+    "code_lead": "Giochi da telefono, tablet, console o Windows (Bedrock)? La sala d'attesa ti mostra un codice invece "
+                 "di un link: scrivilo qui per andare avanti.",
+    "code_label": "Codice",
+    "code_hint": "8 caratteri, come K7M2-QX4P. Trattino e maiuscole non contano. Vale una volta sola, per 10 minuti.",
+    "code_go": "Continua",
+    "code_wrong": "Questo codice non è valido: forse è scritto male, già usato o scaduto. Rientra nel server per "
+                  "averne uno nuovo.",
+    "code_too_many": "Troppi tentativi. Aspetta qualche minuto, poi rientra nel server per un codice nuovo.",
+    "kind_bedrock": "Bedrock (Xbox)",
+    "link_bedrock": "Bedrock (account Xbox)",
+    "link_bedrock_hint": "Il tuo account Xbox ha dimostrato chi sei: nessuna password da scegliere.",
+    "a_bedrock": "Bedrock",
     "link_offline": "Offline",
     "link_offline_hint": "Giochi con un launcher senza account. Scegli una password di gioco: servirà a "
                          "<code>/login</code> e protegge il tuo nome.",
@@ -760,7 +787,8 @@ IT = {
                       "(un nome riservato non ancora rivendicato prende il tipo nuovo).",
     "a_reserve_premium": "Account originali (Microsoft)",
     "a_reserve_premium_hint": "Lascialo spento per i nomi offline: il server li tiene offline anche se un account "
-                              "Microsoft ha lo stesso nome. Riserva a parte i nomi originali e quelli offline.",
+                              "Microsoft ha lo stesso nome. Riserva a parte i nomi originali e quelli offline. "
+                              "I nomi Bedrock iniziano con un punto (.Gamertag) e sono sempre account Xbox.",
     "a_reserve": "Riserva",
     "a_not_verified": "(non verificata)",
     "a_role": "Ruolo",

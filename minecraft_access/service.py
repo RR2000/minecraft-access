@@ -100,7 +100,7 @@ def link_status(user, name):
 def link_name(user, claims, token_hash, password, message):
     """Links the name of a game link to this person. Returns (outcome, request id or None).
     outcome: requested | active | used | taken | rejected | suspended | mine_active | mine_pending"""
-    name, premium = claims["name"], claims["premium"]
+    name, premium = claims["name"], claims["premium"] or game.is_bedrock(claims["name"])
     pw_hash = None if premium else game.hash_password(password)
     with db.tx() as cur:
         cur.execute("INSERT INTO used_links (hash, expires_at) VALUES (%s, to_timestamp(%s)) ON CONFLICT DO NOTHING",
@@ -166,15 +166,16 @@ def reserve_names(names, premium, operator=False, by=None):
     added = updated = 0
     with db.tx() as cur:
         for n in names:
+            premium_n = premium or game.is_bedrock(n)      # a Bedrock name is never offline: Xbox proves it
             cur.execute("""INSERT INTO names (name, premium, uuid, status, operator) VALUES (%s, %s, %s, 'reserved', %s)
                            ON CONFLICT ((lower(name))) DO NOTHING""",
-                        (n, premium, game.offline_uuid(n), operator))
+                        (n, premium_n, game.offline_uuid(n), operator))
             if cur.rowcount:
                 added += 1
                 continue
             cur.execute("""UPDATE names SET premium = %s, operator = %s
                             WHERE lower(name) = lower(%s) AND status = 'reserved' AND person_id IS NULL
-                              AND (premium <> %s OR operator <> %s)""", (premium, operator, n, premium, operator))
+                              AND (premium <> %s OR operator <> %s)""", (premium_n, operator, n, premium_n, operator))
             updated += cur.rowcount
         if added or updated:
             db.event(cur, "names_reserved", by, None, count=added, updated=updated, premium=premium)

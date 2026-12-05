@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ t('code_h') }} · {{ t('site_long') }}{% endblock %}
+{% block main %}
+<h1>{{ t('code_h') }}</h1>
+<p class="lead">{{ t('code_lead') }}</p>
+<form method="post" action="{{ url_for('web.code_page') }}" class="card form code-form" novalidate>
+  <label for="code">{{ t('code_label') }}</label>
+  <input id="code" name="code" class="code-input" value="{{ value }}" required maxlength="20" autocomplete="one-time-code"
+         autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" aria-describedby="code-hint{% if error %} code-error{% endif %}"
+         {% if error %}aria-invalid="true" autofocus{% endif %}>
+  <p class="hint" id="code-hint">{{ t('code_hint') }}</p>
+  {% if error %}<p class="field-error" id="code-error" role="alert">{{ t(error) }}</p>{% endif %}
+  <button class="btn primary" type="submit">{{ t('code_go') }}</button>
+</form>
+{% endblock %}
