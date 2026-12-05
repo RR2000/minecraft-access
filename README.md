@@ -38,7 +38,8 @@ For the player, step by step (the home page says the same, in English and Italia
    port; any other `*.raoulrondinella.dev` name leads to the same place: the proxy ignores the name).
 2. **Waiting room and link.** The first time you land in a waiting room. The chat shows *Click here to request
    access*: a link signed by the plugin (below, "Game link"), valid 15 minutes, a new one at every join. Click it, or
-   copy it into a phone's browser.
+   copy it into a phone's browser. Bedrock players (Geyser + Floodgate, names like `.Gamertag`) cannot click links:
+   they get a code of 8 characters (`K7M2-QX4P`) to type on `/code`, which opens the same page.
 3. **Sign in or create an account.** The link opens `/c/<token>`. Sign in with the single sign-on of
    raoulrondinella.dev, or create an account ("Create an account" uses the Zitadel organisation where sign-up is
    open). Either button, the one in the header too: after the sign-in you are back on the link.
@@ -250,6 +251,14 @@ copy of the chat (`<Name> text`, the plugin already sends it) and keeps the line
 `premium_name_offline`, `too_many_attempts`). The address is turned into a keyed fingerprint at once and never
 stored. Up to 200 per call. 10 refusals in 10 minutes from the same source or for the same name are a burst: alarm to
 Home Assistant (at most once every 30 minutes).
+
+### `POST /api/plugin/link-codes`
+
+The code of a Bedrock player in the waiting room: `{"code": "K7M2QX4P", "token": "<token of their game link>"}`, or
+`{"code": "...", "drop": true}` when they leave or get in. Code: 8 characters of `23456789ABCDEFGHJKMNPQRSTVWXYZ`
+(no look-alikes); token: a valid link of a Bedrock name (`.` + 1 to 15 letters, digits or `_`), else 400. Kept as a
+keyed hash, one per name, until the link expires and at most 10 minutes; the same code alive for another name: 409.
+On `/code` it is used once and only redirects to `/c/<token>`; 10 tries per address and 120 in total every 10 minutes.
 
 ### Game link: `https://<base>/c/<token>`
 
