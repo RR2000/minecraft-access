@@ -8,7 +8,7 @@ from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, re
 
 from . import db, game, namecheck, notify, oidc, service
 from .security import (LANG_COOKIE, LOGIN_COOKIE, SESSION_COOKIE, check_csrf, clear_cookie, create_session,
-                       end_session, get_login_state, limit, login_required, put_login_state)
+                       end_session, get_login_state, limit, limiter, client_ip, login_required, put_login_state)
 from .texts import TEXTS
 
 bp = Blueprint("web", __name__)
@@ -168,6 +168,31 @@ def logout():
 
 
 # ------------------------------------------------------------------------------------------- the game link
+@bp.route("/code", methods=["GET", "POST"])
+def code_page():
+    """Bedrock players type here the code the waiting room shows them, and land on the page of their link: the code
+    grants nothing more than the link. Once, for 10 minutes; few tries per address and in total."""
+    if request.method == "GET":
+        return render_template("code.html", error=None, value="")
+    origin = request.headers.get("Origin")
+    if origin and origin != current_app.config["MC"]["BASE_URL"]:
+        abort(403)
+    typed = request.form.get("code", "")
+    if not limiter.allow(("code", client_ip()), 10, 600) or not limiter.allow(("code_all",), 120, 600):
+        return render_template("code.html", error="code_too_many", value=typed[:20]), 429
+    code = game.normal_code(typed)
+    row = None
+    if game.CODE_RE.match(code):
+        # the hash is the key: no comparison of the code itself, and the row goes at once (used once)
+        with db.tx() as cur:
+            cur.execute("DELETE FROM link_codes WHERE hash = %s AND expires_at > now() RETURNING token",
+                        (game.code_hash(cfg()["SIGNING_KEY"], code),))
+            row = cur.fetchone()
+    if not row:
+        return render_template("code.html", error="code_wrong", value=typed[:20]), 400
+    return redirect(url_for("web.game_link", token=row["token"]), 303)
+
+
 @bp.route("/c/<token>", methods=["GET", "POST"])
 def game_link(token):
     limit("link", 30, 600)
@@ -184,7 +209,7 @@ def game_link(token):
         # a new name (reserved ones were written by the admin): no offensive names in the game (README, "Offensive
         # names"); fail-closed, the check sits next to the sign-in the player just used
         try:
-            if not namecheck.allowed(cfg(), name):
+            if not namecheck.allowed(cfg(), game.plain_name(name)):
                 status = "not_allowed"
         except namecheck.Unavailable:
             status = "check_unavailable"

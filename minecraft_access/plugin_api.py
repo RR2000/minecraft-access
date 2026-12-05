@@ -153,6 +153,34 @@ def source_hash(ip):
     return hmac.new(cfg()["SIGNING_KEY"].encode(), b"ip:" + ip.encode(), hashlib.sha256).hexdigest()[:16]
 
 
+@bp.post("/link-codes")
+@plugin_only
+def link_codes():
+    """The code of a Bedrock player in the waiting room (minecraft-gate LinkCodes): kept with the token of their link
+    for 10 minutes at most, one per name, or dropped when they leave or get in. Only a keyed hash of the code."""
+    data = body()
+    code = str(data.get("code") or "")
+    if not game.CODE_RE.match(code):
+        abort(400)
+    h = game.code_hash(cfg()["SIGNING_KEY"], code)
+    if data.get("drop") is True:
+        with db.tx() as cur:
+            cur.execute("DELETE FROM link_codes WHERE hash = %s", (h,))
+        return jsonify({"ok": True})
+    token = data.get("token")
+    claims, err = game.read_link_token(cfg()["LINK_KEY"], token)
+    if err or not game.is_bedrock(claims["name"]):
+        abort(400)
+    expires = min(claims["exp"], int(datetime.now(timezone.utc).timestamp()) + game.CODE_TTL)
+    with db.tx() as cur:
+        cur.execute("DELETE FROM link_codes WHERE lower(name) = lower(%s) OR expires_at < now()", (claims["name"],))
+        cur.execute("""INSERT INTO link_codes (hash, token, name, expires_at) VALUES (%s, %s, %s, to_timestamp(%s))
+                       ON CONFLICT (hash) DO NOTHING""", (h, token, claims["name"], expires))
+        if cur.rowcount == 0:
+            abort(409)          # the same code alive for someone else: the plugin shows the link instead
+    return jsonify({"ok": True})
+
+
 @bp.post("/refused")
 @plugin_only
 def refused():
@@ -217,6 +245,7 @@ def housekeeping():
     with db.tx() as cur:
         cur.execute("DELETE FROM sessions WHERE expires_at < now()")
         cur.execute("DELETE FROM used_links WHERE expires_at < now()")
+        cur.execute("DELETE FROM link_codes WHERE expires_at < now()")
         cur.execute("DELETE FROM refused_logins WHERE at < now() - interval '30 days'")
         cur.execute("DELETE FROM commands WHERE closed_at < now() - interval '30 days'")
         cur.execute("DELETE FROM events WHERE at < now() - interval '400 days'")

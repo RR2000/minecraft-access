@@ -32,7 +32,7 @@ def register(app):
             raise click.ClickException("MC_NAME_CHECK_URL is empty: no name check configured")
         rows = db.all_rows("SELECT id, name, status FROM names ORDER BY id")
         try:
-            refused = [r for r in rows if not namecheck.allowed(cfg, r["name"])]
+            refused = [r for r in rows if not namecheck.allowed(cfg, game.plain_name(r["name"]))]
         except namecheck.Unavailable:
             raise click.ClickException("the name check does not answer") from None
         click.echo(f"NAMES checked={len(rows)} refused={len(refused)}")

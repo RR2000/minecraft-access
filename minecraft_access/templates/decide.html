@@ -4,7 +4,7 @@
 <h1>{{ t('decide_h', name=r.name) }}</h1>
 <div class="card">
   <dl class="kv-list">
-    <dt>{{ t('link_kind') }}</dt><dd>{{ t('link_premium') if r.premium else t('link_offline') }} · {{ tx('decide_kind')[r.kind] }}</dd>
+    <dt>{{ t('link_kind') }}</dt><dd>{{ t('link_bedrock') if r.name.startswith('.') else t('link_premium') if r.premium else t('link_offline') }} · {{ tx('decide_kind')[r.kind] }}</dd>
     <dt>{{ t('decide_account') }}</dt><dd>{{ r.person_name or '—' }}{% if user.role == 'admin' and r.email %} ({{ r.email }}){% endif %}</dd>
     <dt>{{ t('decide_note') }}</dt><dd>{{ r.message or r.note or t('decide_none') }}</dd>
     <dt>{{ t('decide_names') }}</dt><dd>{% for o in others %}{{ o.name }} ({{ tx('name_state')[o.status] }}){% if not loop.last %}, {% endif %}{% else %}{{ t('decide_none') }}{% endfor %}</dd>

@@ -7,7 +7,7 @@
 {% for r in pending %}
   <li class="card">
     <div class="world-head"><h3>{{ r.name }}</h3>
-      <span class="pill">{{ t('a_original') if r.premium else t('a_offline') }} · {{ tx('decide_kind')[r.kind] }}</span></div>
+      <span class="pill">{{ t('a_bedrock') if r.name.startswith('.') else t('a_original') if r.premium else t('a_offline') }} · {{ tx('decide_kind')[r.kind] }}</span></div>
     <dl class="kv-list">
       <dt>{{ t('a_account') }}</dt><dd>{% if user.role == 'admin' %}<a href="{{ url_for('admin.person', pid=r.person_id) }}">{{ r.person_name or '—' }}</a>{% if r.email %} ({{ r.email }}){% endif %}{% else %}{{ r.person_name or '—' }}{% endif %}</dd>
       <dt>{{ t('a_who_is') }}</dt><dd>{{ r.message or r.note or t('a_no_message') }}</dd>

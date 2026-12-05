@@ -39,7 +39,7 @@
   <li class="card name" data-state="{{ n.status }}">
     <div class="world-head"><h3>{{ n.name }}</h3>
       <span class="pill"><span class="dot" aria-hidden="true"></span>{{ tx('name_state')[n.status] }}</span></div>
-    <p class="muted small">{{ t('a_original') if n.premium else t('a_offline') }}{% if n.operator %} · {{ t('a_operator') }}{% endif %} · UUID {{ n.uuid }}
+    <p class="muted small">{{ t('a_bedrock') if n.name.startswith('.') else t('a_original') if n.premium else t('a_offline') }}{% if n.operator %} · {{ t('a_operator') }}{% endif %} · UUID {{ n.uuid }}
       {% if not n.premium %}· {{ t('a_pw_set') if n.password_hash else t('a_pw_none') }}{% endif %}</p>
     <div class="actions">
       {% if n.status == 'active' %}{{ act(n, 'suspend', t('a_suspend_x', name=n.name), t('a_suspend_confirm', name=n.name), 'danger') }}{% endif %}
