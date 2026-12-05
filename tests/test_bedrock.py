@@ -78,5 +78,5 @@ def test_few_tries_per_address(browser, plugin):
 def test_bedrock_names_are_always_premium(make_browser, plugin):
     a = admin(make_browser)
     a.post("/admin/reserve", {"names": ".Steve Offl1"})
-    assert sql("SELECT name, premium FROM names ORDER BY name") == [(".Steve", True), ("Offl1", False)]
+    assert sql("SELECT name, premium FROM names ORDER BY name COLLATE \"C\"") == [(".Steve", True), ("Offl1", False)]
     assert "Bedrock" in a.get("/admin/people").get_data(as_text=True)
