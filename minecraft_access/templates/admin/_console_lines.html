@@ -17,7 +17,7 @@
 {%- elif r.kind == 'switch' -%}
 <span class="cl-ev"><span aria-hidden="true">⇄ </span><b>{{ r.name }}</b> {{ t('c_moved', world=r.source) }}</span>
 {%- elif r.kind == 'say' -%}
-<span class="cl-admin">[Admin <span aria-hidden="true">→</span><span class="visually-hidden">{{ t('c_to_word') }}</span> {{ t('c_to_private', name=r.name) if r.name else (r.source if r.source != 'proxy' else t('c_to_all')) }}]</span> {{ r.text }}{% if r.person_name %} <span class="cl-who">{{ t('c_by', who=r.person_name) }}</span>{% endif %}
+<span class="cl-admin">[Admin <span aria-hidden="true">→</span><span class="visually-hidden">{{ t('c_to_word') }}</span> {{ t('c_to_private', name=r.name) if r.name else (t('c_to_all') if r.source == 'proxy' else t('c_source_lobby') if r.source == 'lobby' else r.source) }}]</span> {{ r.text }}{% if r.person_name %} <span class="cl-who">{{ t('c_by', who=r.person_name) }}</span>{% endif %}
 {%- elif r.kind == 'command' -%}
 <span class="visually-hidden">{{ kinds.command }}: </span><span class="cl-cmd"><span aria-hidden="true">› </span>{{ r.text }}</span>{% if r.person_name %} <span class="cl-who">{{ t('c_by', who=r.person_name) }}</span>{% endif %}
 {%- elif r.kind == 'result' -%}

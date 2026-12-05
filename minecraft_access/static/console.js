@@ -140,6 +140,7 @@
         const j = await fetchLines({ after: last });
         if (gen !== generation) return;
         failures = 0;
+        if (j.online) showOnline(j.online);
         last = j.last;
         more = j.more;
         if (!j.count) continue;
@@ -378,6 +379,24 @@
   };
   targets.forEach((t) => t.addEventListener('change', showTarget));
   showTarget();
+
+  // the players of a private message: the list follows who is online. The chosen player stays chosen when they
+  // leave, marked as not online (the server refuses it): the choice never moves by itself to someone else.
+  function showOnline(online) {
+    const pick = document.querySelector('[data-online]');
+    if (!pick) return;
+    const chosen = pick.value;
+    const label = (o) => (o.world ? `${o.name} · ${o.world}` : o.name);
+    const want = [['', pick.dataset.tChoose], ...online.map((o) => [o.name, label(o)])];
+    if (chosen && !online.some((o) => o.name === chosen)) want.push([chosen, pick.dataset.tGone.replace('{name}', chosen)]);
+    const have = [...pick.options].map((o) => [o.value, o.textContent]);
+    if (JSON.stringify(have) !== JSON.stringify(want)) {
+      pick.replaceChildren(...want.map(([v, t]) => new Option(t, v)));
+      pick.value = chosen;
+    }
+    const none = document.querySelector('[data-online-none]');
+    if (none) none.hidden = online.length > 0;
+  }
 
   // a sleeping world for a command: said at once, before sending
   const cmdWorld = document.getElementById('cmd-world');

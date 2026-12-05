@@ -87,16 +87,20 @@
       <label class="check"><input type="radio" name="target" value="player" data-target> {{ t('c_target_player') }}</label>
     </fieldset>
     <div data-for-target="world">
-      <label for="say-world">{{ t('c_world') }}</label>
+      <label for="say-world">{{ t('c_world_or_lobby') }}</label>
       <select id="say-world" name="world">
+        <option value="lobby">{{ t('c_source_lobby') }}</option>
         {% for w in worlds %}<option value="{{ w.name }}">{{ w.title }} · {{ tx('world_state')[w.status] }}</option>{% endfor %}
       </select>
     </div>
     <div data-for-target="player">
       <label for="say-name">{{ t('c_player') }}</label>
-      <input id="say-name" name="name" maxlength="16" autocomplete="off" spellcheck="false" list="say-online" aria-describedby="say-name-hint">
-      <datalist id="say-online">{% for o in online %}<option value="{{ o.name }}"></option>{% endfor %}</datalist>
-      <p class="hint" id="say-name-hint">{% if online %}{{ t('c_player_hint', names=online | map(attribute='name') | join(', ')) }}{% else %}{{ t('c_player_none') }}{% endif %}</p>
+      <select id="say-name" name="name" aria-describedby="say-name-hint" data-online
+              data-t-choose="{{ tx('c_player_choose') }}" data-t-gone="{{ tx('c_player_gone') }}">
+        <option value="">{{ t('c_player_choose') }}</option>
+        {% for o in online %}<option value="{{ o.name }}">{{ o.name }}{% if o.world %} · {{ o.world }}{% endif %}</option>{% endfor %}
+      </select>
+      <p class="hint" id="say-name-hint" data-online-none{% if online %} hidden{% endif %}>{{ t('c_player_none') }}</p>
     </div>
     <label for="say-text">{{ t('c_message') }}</label>
     <input id="say-text" name="text" maxlength="{{ say_max }}" required autocomplete="off" aria-describedby="say-text-hint">
