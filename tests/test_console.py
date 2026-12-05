@@ -111,18 +111,31 @@ def test_say(make_browser, plugin):
     assert r.status_code == 302
     assert sql("SELECT kind, args FROM commands") == [("say", {"target": "all", "text": "Server restarts in 5 minutes"})]
     a.post("/admin/console/say", {"target": "world", "world": "beirut", "text": "hi beirut"})
+    r = a.post("/admin/console/say", {"target": "player", "name": "Friend_1", "text": "hi you"},
+               headers={"Accept": "application/json"})
+    assert r.status_code == 400 and r.get_json()["field"] == "say-name" and "not online" in r.get_json()["message"]
+    plugin.post("/api/plugin/status", json={"proxy": {"version": "Velocity 3.4.0"}, "worlds": [],
+                                            "online": [{"name": "Friend_1", "world": "beirut"}]})
+    page = a.get("/admin/console").get_data(as_text=True)
+    assert '<option value="Friend_1">Friend_1 · beirut</option>' in page and '<option value="lobby">' in page
+    assert a.get("/admin/console/lines.json?after=0").get_json()["online"] == [{"name": "Friend_1", "world": "beirut"}]
+    assert "online" not in a.get("/admin/console/lines.json").get_json()
     a.post("/admin/console/say", {"target": "player", "name": "Friend_1", "text": "hi you"})
     a.post("/admin/console/say", {"target": "player", "name": "bad name", "text": "x"})
     a.post("/admin/console/say", {"target": "world", "world": "nowhere", "text": "x"})
     a.post("/admin/console/say", {"target": "all", "text": "   "})
-    assert sql("SELECT count(*) FROM commands") == [(3,)]
-    assert [x[0] for x in sql("SELECT kind FROM events WHERE kind LIKE 'console%%' ORDER BY id")] == ["console_say"] * 3
+    a.post("/admin/console/say", {"target": "world", "world": "lobby", "text": "hi lobby"})
+    assert sql("SELECT count(*) FROM commands") == [(4,)]
+    assert sql("SELECT args FROM commands ORDER BY id DESC LIMIT 1") == [({"target": "world", "world": "lobby",
+                                                                           "text": "hi lobby"},)]
+    assert sql("SELECT source FROM console_lines WHERE text = 'hi lobby'") == [("lobby",)]
+    assert [x[0] for x in sql("SELECT kind FROM events WHERE kind LIKE 'console%%' ORDER BY id")] == ["console_say"] * 4
     r = a.post("/admin/console/say", {"target": "all", "text": "json"}, headers={"Accept": "application/json"})
     assert r.get_json()["ok"] is True
     r = a.post("/admin/console/say", {"target": "all", "text": ""}, headers={"Accept": "application/json"})
     assert r.status_code == 400 and r.get_json()["ok"] is False
     page = a.get("/admin/console").get_data(as_text=True)
-    assert " everyone]" in page and " beirut]" in page and " Friend_1, private]" in page
+    assert " everyone]" in page and " beirut]" in page and " Friend_1, private]" in page and " Lobby]" in page
     # the plugin's answer becomes a line, and a failed message is no alarm
     cid = plugin.get("/api/plugin/commands").get_json()["commands"][2]["id"]
     plugin.post(f"/api/plugin/commands/{cid}", json={"result": "failed", "message": "Friend_1 is not online"})

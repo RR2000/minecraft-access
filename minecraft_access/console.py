@@ -23,6 +23,7 @@ PAGE = 300
 TEXT_MAX = 2000
 SAY_MAX = 256                 # the length of a chat message in Minecraft
 COMMAND_MAX = 200
+LOBBY = "lobby"                # the always-on lobby of the proxy (MC_GATE_LOBBY_SERVER of the plugin)
 KINDS = {"log", "chat", "join", "leave", "switch"}          # what the plugin may send
 LEVELS = ("info", "warn", "error")
 SOURCE_RE = re.compile(r"^[a-z0-9_-]{1,32}$")
@@ -268,12 +269,16 @@ def console():
     f = filters()
     top = last_id()
     rows = query(f, upto=top)
-    online = db.all_rows("SELECT name, world FROM online ORDER BY lower(name)")
+    online = online_now()
     from .views import world_states
     return render_template("admin/console.html", rows=rows, f=f, fa={k: v for k, v in f.items() if v},
                            worlds=world_states()["worlds"], online=online, last=top,
                            first=rows[0]["id"] if rows else 0, page=PAGE, keep_days=KEEP_DAYS, say_max=SAY_MAX,
                            command_max=COMMAND_MAX, denied=sorted(DENIED))
+
+
+def online_now():
+    return db.all_rows("SELECT name, world FROM online ORDER BY lower(name)")
 
 
 @bp.get("/console/lines.json")
@@ -290,8 +295,10 @@ def console_lines():
     html = render_template("admin/_console_lines.html", rows=rows)
     # the next poll asks after `last`: the last line sent if the page is full, else everything up to `top` was seen
     last = rows[-1]["id"] if (after is not None and full) else max(top, after or 0)
-    return jsonify({"html": html, "count": len(rows), "first": rows[0]["id"] if rows else None, "last": last,
-                    "more": full})
+    out = {"html": html, "count": len(rows), "first": rows[0]["id"] if rows else None, "last": last, "more": full}
+    if after is not None:       # the polls also refresh who can get a private message
+        out["online"] = [{"name": o["name"], "world": o["world"]} for o in online_now()]
+    return jsonify(out)
 
 
 def back():
@@ -334,12 +341,14 @@ def console_say():
     if not text:
         return answer(False, "c_say_empty", field="say-text")
     if target == "world":
-        if world not in world_names():
+        if world not in (LOBBY, *world_names()):
             return answer(False, "c_bad_world", field="say-world")
         args, source, who = {"target": "world", "world": world, "text": text}, world, None
     elif target == "player":
         if not game.valid_name(name):
             return answer(False, "c_bad_player", field="say-name")
+        if not any(o["name"].lower() == name.lower() for o in online_now()):
+            return answer(False, "c_player_offline", field="say-name", name=name)
         args, source, who = {"target": "player", "name": name, "text": text}, "proxy", name
     elif target == "all":
         args, source, who = {"target": "all", "text": text}, "proxy", None
@@ -351,7 +360,7 @@ def console_say():
                       "text": text, "person_id": g.user["id"]}])
         db.event(cur, "console_say", g.user["id"], who, command=cid, target=target, world=args.get("world"),
                  text=text)
-    dest = {"all": g.t["c_to_all"], "world": world, "player": name}[target]
+    dest = {"all": g.t["c_to_all"], "world": g.t["c_source_lobby"] if world == LOBBY else world, "player": name}[target]
     return answer(True, "c_say_queued", command=cid, to=dest)
 
 
