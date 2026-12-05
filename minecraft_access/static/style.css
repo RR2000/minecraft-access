@@ -260,8 +260,11 @@ body:has(.console-page) { container-type: inline-size; }
 .btn.console-jump { position: absolute; right: 1rem; bottom: 1rem; background: var(--c-accent); color: #0d1117;
                     border-color: var(--c-accent); font-weight: 700; box-shadow: 0 4px 14px rgb(0 0 0 / 45%); }
 .console-forms { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-                 align-items: start; margin-top: 1.25rem; }
-.console-forms .card { margin: 0; }
+                 align-items: stretch; margin-top: 1.25rem; }
+/* side by side the two cards are as tall as each other, with the button (and its answer) at the bottom of both */
+.console-forms .card { margin: 0; display: flex; flex-direction: column; }
+.console-forms .card > button[type='submit'] { align-self: flex-start; margin-top: auto; }
+.console-forms .card > p.hint:has(+ button[type='submit']) { margin-bottom: .6rem; }
 .console-forms .hint { margin-bottom: .4rem; }
 .console-forms label { margin-bottom: .25rem; }
 .hint.counted { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
