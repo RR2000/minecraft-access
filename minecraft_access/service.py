@@ -156,6 +156,57 @@ def link_name(user, claims, token_hash, password, message):
     return outcome, rid
 
 
+# ------------------------------------------------------------------------------------------- Bedrock and Java as one player
+def bedrock_link_problem(bedrock, java, person_id):
+    """None if this person may link the Bedrock name to the Java name, otherwise a text key. Both names must be theirs
+    and active (approved: no new name, no new access), the Bedrock one known to the plugin (its Xbox account seen
+    online), and neither linked already. Reserved names belong to nobody yet: never linkable."""
+    if bedrock is None or java is None or bedrock["person_id"] != person_id or java["person_id"] != person_id:
+        return "bl_not_yours"
+    if not game.is_bedrock(bedrock["name"]) or game.is_bedrock(java["name"]):
+        return "bl_kinds"
+    if bedrock["status"] != "active" or java["status"] != "active":
+        return "bl_not_active"
+    if bedrock["bedrock_id"] is None:
+        return "bl_not_seen"
+    if bedrock["linked_to"] is not None:
+        return "bl_already"
+    return None
+
+
+def link_bedrock(person_id, bedrock_name_id, java_name_id):
+    """Links a Bedrock name to a Java name of the same person: from the next join the Bedrock player plays as the Java
+    name (same UUID: inventory, position, XP, operator). Returns None when done, otherwise a text key."""
+    with db.tx() as cur:
+        cur.execute("SELECT * FROM names WHERE id IN (%s, %s) ORDER BY id FOR UPDATE", (bedrock_name_id, java_name_id))
+        rows = {r["id"]: r for r in cur.fetchall()}
+        bedrock, java = rows.get(bedrock_name_id), rows.get(java_name_id)
+        problem = bedrock_link_problem(bedrock, java, person_id)
+        if problem is None:
+            cur.execute("SELECT 1 FROM names WHERE linked_to = %s", (java_name_id,))
+            if cur.fetchone():
+                problem = "bl_java_taken"
+        if problem:
+            return problem
+        cur.execute("UPDATE names SET linked_to = %s WHERE id = %s", (java_name_id, bedrock_name_id))
+        db.event(cur, "bedrock_linked", person_id, bedrock["name"], java=java["name"])
+    return None
+
+
+def unlink_bedrock(bedrock_name_id, by, owner_id=None):
+    """Separates a Bedrock name from its Java name (owner_id: only if it belongs to that person; None = the admin).
+    Returns the Java name it was linked to, or None if there was no link."""
+    with db.tx() as cur:
+        cur.execute("""SELECT b.name, b.person_id, j.name AS java FROM names b JOIN names j ON j.id = b.linked_to
+                        WHERE b.id = %s FOR UPDATE OF b""", (bedrock_name_id,))
+        r = cur.fetchone()
+        if r is None or (owner_id is not None and r["person_id"] != owner_id):
+            return None
+        cur.execute("UPDATE names SET linked_to = NULL WHERE id = %s", (bedrock_name_id,))
+        db.event(cur, "bedrock_unlinked", by, r["name"], java=r["java"])
+    return r["java"]
+
+
 # ------------------------------------------------------------------------------------------- reserved names
 def reserve_names(names, premium, operator=False, by=None):
     """Reserves names of the old crew with their account type. premium=False means an offline name: the plugin keeps

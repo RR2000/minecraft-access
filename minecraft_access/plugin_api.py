@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import ipaddress
 import re
+import uuid
 from datetime import datetime, timedelta, timezone
 from functools import wraps
 
@@ -52,9 +53,13 @@ def body():
 
 def name_json(n):
     hashed = n["password_hash"] if (n["status"] == "active" and not n["premium"]) else None
+    linked = None
+    if n.get("linked_name"):
+        linked = {"name": n["linked_name"], "uuid": str(n["linked_uuid"])}
     return {"name": n["name"], "premium": n["premium"], "uuid": str(n["uuid"]), "status": n["status"],
             "active": n["status"] == "active", "operator": n["operator"] and n["status"] == "active",
-            "password": hashed, "librelogin": game.librelogin_fields(hashed), "version": n["version"]}
+            "password": hashed, "librelogin": game.librelogin_fields(hashed), "version": n["version"],
+            "bedrock_id": str(n["bedrock_id"]) if n.get("bedrock_id") else None, "linked": linked}
 
 
 @bp.get("/names")
@@ -64,9 +69,20 @@ def names():
         after = int(request.args.get("after", "0"))
     except ValueError:
         abort(400)
-    rows = db.all_rows("SELECT * FROM names WHERE version > %s ORDER BY version LIMIT 1000", (after,))
+    rows = db.all_rows("""SELECT n.*, j.name AS linked_name, j.uuid AS linked_uuid FROM names n
+                            LEFT JOIN names j ON j.id = n.linked_to
+                           WHERE n.version > %s ORDER BY n.version LIMIT 1000""", (after,))
     top = rows[-1]["version"] if rows else after
     return jsonify({"version": top, "more": len(rows) == 1000, "names": [name_json(n) for n in rows]})
+
+
+def floodgate_id(value):
+    """Floodgate's UUID of an Xbox account (upper 64 bits zero, the XUID below), or None."""
+    try:
+        u = uuid.UUID(str(value))
+    except ValueError:
+        return None
+    return u if (u.int >> 64) == 0 and u.int != 0 else None
 
 
 @bp.post("/status")
@@ -105,6 +121,12 @@ def status():
             world = str(p.get("world") or "")
             world = world if game.WORLD_RE.match(world) else None
             seen.append(p["name"])
+            bid = floodgate_id(p.get("bedrock_id")) if game.is_bedrock(p["name"]) else None
+            if bid:
+                # the Xbox account behind a Bedrock name, the first time the plugin sees it online: a link is bound
+                # to it (a gamertag taken later by another account is not the linked player)
+                cur.execute("UPDATE names SET bedrock_id = %s WHERE lower(name) = lower(%s) AND bedrock_id IS NULL",
+                            (bid, p["name"]))
             cur.execute("""INSERT INTO online (name, world) VALUES (%s, %s) ON CONFLICT (name) DO UPDATE
                            SET world = EXCLUDED.world, updated_at = now(),
                                since = CASE WHEN online.world IS DISTINCT FROM EXCLUDED.world

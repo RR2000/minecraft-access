@@ -74,6 +74,30 @@ anyone else's claim drops it.
 
 From the site, "Add a name" only explains the same path: join the server with that name and click the link.
 
+### Bedrock and Java as one player
+
+A person who owns an active Bedrock name (`.Gamertag`) and an active Java name (original or offline) can link them
+in *My Minecraft accounts*: from the next join from Bedrock, the Bedrock player enters the worlds **as the Java name,
+with its UUID** (the CRACKED one the worlds use): the same inventory, position, experience and operator status as on
+Java. A page says what happens before anything changes, and the link can be undone ("Separate") at any time.
+
+- **Who may link what.** Both names must belong to the person and be active (approved: no new name, no new access,
+  so no new approval and no new name check); a reserved name belongs to nobody yet. One Bedrock name per Java name and
+  the other way round. The database refuses any other link, whatever writes it (trigger `names_link_check`); a name
+  that changes owner (unlink in the panel, merge of two people) loses its link.
+- **Only that Xbox account.** The plugin reports the Floodgate UUID of every Bedrock player online (`bedrock_id` in
+  `POST /status`); the app keeps the first one it sees for each Bedrock name. A Bedrock name is linkable only once it
+  has been seen online, and the plugin applies a link only to that Xbox account: a gamertag given up and later taken
+  by somebody else is not the linked player.
+- **The Bedrock progress.** What the `.Gamertag` player had in the worlds (its own UUID, Floodgate's) is not moved,
+  merged or deleted: it stays in the world files, unused while the link holds, and comes back after "Separate".
+- **The Java side does not change.** An offline Java name keeps its game password and LibreLogin still asks for it on
+  Java; from Bedrock the Xbox sign-in (Geyser + Floodgate) is enough. One place at a time: while the name plays from
+  Java a join from Bedrock is refused, and the other way round (Velocity refuses a second connection of the same
+  player). How the plugin applies the link: its README, "Bedrock and Java as one player".
+- The panel shows the link on the person's page and can separate it; the log has `bedrock_linked` and
+  `bedrock_unlinked`.
+
 ## Configuration
 
 | variable | what |
@@ -183,6 +207,11 @@ and ask for what changed after it. Names are never deleted: a name that loses ac
   Mojang account with the same name, would ask the offline player for it). After a claim it is the type of the client
   that claimed it.
 - `operator`: give or take operator status.
+- `bedrock_id`: Bedrock names only, Floodgate's UUID of the Xbox account behind the name (upper 64 bits zero, the
+  XUID below) as the plugin first reported it online; `null` until then and for Java names.
+- `linked`: Bedrock names only, `{"name": "<Java name>", "uuid": "<its CRACKED uuid>"}` when the person linked it to
+  one of their Java names (section "Bedrock and Java as one player"), else `null`. A Bedrock join from the Xbox account
+  `bedrock_id` plays as that Java name; linking and separating give the Bedrock name a new `version`.
 - Names are unique without case, like LibreLogin and the whitelist.
 
 Suggested polling: every 10 seconds.
@@ -197,7 +226,8 @@ Suggested polling: every 10 seconds.
 ```
 
 `status` of a world: `online`, `asleep`, `starting` (waking up), `off`. `online` is the full list each time (who is
-not there has left); `world` `null` = waiting room or lobby. Answer `{"ok": true}`. Send it every 30 seconds: after 3
+not there has left); `world` `null` = waiting room or lobby. A Bedrock player not linked to a Java name also has
+`"bedrock_id": "<Floodgate UUID>"`: the app keeps the first one it sees for that `.Gamertag`. Answer `{"ok": true}`. Send it every 30 seconds: after 3
 minutes of silence the pages show "status not available" and after 5 minutes the admin gets an alarm.
 
 ### Commands: `GET /commands`, `POST /commands/<id>`

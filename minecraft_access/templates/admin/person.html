@@ -41,11 +41,14 @@
       <span class="pill"><span class="dot" aria-hidden="true"></span>{{ tx('name_state')[n.status] }}</span></div>
     <p class="muted small">{{ t('a_bedrock') if n.name.startswith('.') else t('a_original') if n.premium else t('a_offline') }}{% if n.operator %} · {{ t('a_operator') }}{% endif %} · UUID {{ n.uuid }}
       {% if not n.premium %}· {{ t('a_pw_set') if n.password_hash else t('a_pw_none') }}{% endif %}</p>
+    {% if n.linked_name %}<p>{{ t('a_plays_as', java=n.linked_name) }}</p>{% endif %}
+    {% if n.bedrock_name %}<p>{{ t('a_also_bedrock', bedrock=n.bedrock_name) }}</p>{% endif %}
     <div class="actions">
       {% if n.status == 'active' %}{{ act(n, 'suspend', t('a_suspend_x', name=n.name), t('a_suspend_confirm', name=n.name), 'danger') }}{% endif %}
       {% if n.status == 'suspended' %}{{ act(n, 'reactivate', t('a_reactivate_x', name=n.name)) }}{% endif %}
       {% if n.status == 'active' %}{{ act(n, 'operator', t('a_deop_x', name=n.name) if n.operator else t('a_op_x', name=n.name), t('a_op_confirm', name=n.name)) }}{% endif %}
       {% if not n.premium and n.status in ('active', 'suspended') %}{{ act(n, 'reset', t('a_reset_x', name=n.name), t('a_reset_confirm', name=n.name)) }}{% endif %}
+      {% if n.linked_name %}{{ act(n, 'separate', t('a_separate_x', name=n.name, java=n.linked_name), t('a_separate_confirm', name=n.name, java=n.linked_name)) }}{% endif %}
       {{ act(n, 'unlink', t('a_unlink_x', name=n.name), t('a_unlink_confirm', name=n.name), 'danger') }}
     </div>
   </li>

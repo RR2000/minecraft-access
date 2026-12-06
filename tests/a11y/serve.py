@@ -34,6 +34,17 @@ def seed():
             c.execute("""INSERT INTO names (name, premium, uuid, status, person_id, password_hash)
                          VALUES (%s, %s, %s, %s, %s, %s)""", (n, prem, game.offline_uuid(n), st, pid, pw))
         c.execute("INSERT INTO requests (name_id, person_id, kind, message) VALUES (2, 2, 'new', 'Marco''s sister')")
+        # the admin (signed in by the fake IdP) plays from Java and Bedrock: one Bedrock name linked, one that can be,
+        # one never seen online yet
+        c.execute("""INSERT INTO people (sub, email, email_verified, name, last_login)
+                     VALUES ('raoul', 'raoul@example.invalid', true, 'Raoul', now())""")
+        for n, prem, bid in (("Raoul_J", False, None), ("RaoulPro", True, None),
+                             (".Raoul_Phone", True, "00000000-0000-0000-0009-000000000001"),
+                             (".Raoul_Tab", True, "00000000-0000-0000-0009-000000000002"), (".Raoul_New", True, None)):
+            c.execute("""INSERT INTO names (name, premium, uuid, status, person_id, password_hash, bedrock_id)
+                         VALUES (%s, %s, %s, 'active', 3, %s, %s)""",
+                      (n, prem, game.offline_uuid(n), None if prem else game.hash_password("demo-pass-1"), bid))
+        c.execute("UPDATE names SET linked_to = (SELECT id FROM names WHERE name = 'Raoul_J') WHERE name = '.Raoul_Phone'")
         c.execute("""INSERT INTO worlds (name, status, version, players) VALUES ('_proxy', 'online', '3.4.0', 2),
                      ('sbambapuncs', 'online', '26.3', 2), ('val-di-susa', 'asleep', '26.3', 0),
                      ('beirut', 'starting', '26.3', 0), ('vecchia-lobby', 'asleep', '26.3', 0)""")
@@ -95,7 +106,8 @@ def main():
                    "/c/" + game.make_link_token(LINK_KEY, "Newbie_1", False)],
         "signed_in": ["/account", "/account?name=Newbie_1", "/admin/", "/admin/requests", "/admin/people",
                       "/admin/people/1", "/admin/people/1/merge?into=2", "/admin/worlds", "/admin/online",
-                      "/admin/security", "/admin/console", "/admin/log", "/admin/approvers"],
+                      "/admin/security", "/admin/console", "/admin/log", "/admin/approvers", "/admin/people/3",
+                      "/account/bedrock/8/link?java=6"],
         # signed in, the game link shows the form (offline: password fields)
         "link": "/c/" + game.make_link_token(LINK_KEY, "Newbie_2", False),
         # the end-to-end flow (flow.mjs): one fresh game link per browser and account type

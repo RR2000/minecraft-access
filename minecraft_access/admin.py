@@ -190,7 +190,9 @@ def person_or_404(pid):
 @role_required(*ADMIN)
 def person(pid):
     p = person_or_404(pid)
-    names = db.all_rows("SELECT * FROM names WHERE person_id = %s ORDER BY lower(name)", (pid,))
+    names = db.all_rows("""SELECT n.*, j.name AS linked_name, b.name AS bedrock_name FROM names n
+                            LEFT JOIN names j ON j.id = n.linked_to LEFT JOIN names b ON b.linked_to = n.id
+                           WHERE n.person_id = %s ORDER BY lower(n.name)""", (pid,))
     reqs = db.all_rows("""SELECT r.*, n.name FROM requests r JOIN names n ON n.id = r.name_id
                            WHERE r.person_id = %s ORDER BY r.id DESC LIMIT 20""", (pid,))
     return render_template("admin/person.html", p=p, names=names, reqs=reqs, reset=request.args.get("reset"),
@@ -216,6 +218,12 @@ def name_action(nid, action):
     if not n:
         abort(404)
     back = url_for("admin.person", pid=n["person_id"]) if n["person_id"] else url_for("admin.people")
+    if action == "separate":
+        # a Bedrock name that plays as a Java one becomes a player of its own again (the plugin hears of it)
+        if service.unlink_bedrock(nid, g.user["id"]) is None:
+            abort(400)
+        note("f_name_done", name=n["name"], action=action)
+        return redirect(back)
     with db.tx() as cur:
         if action == "suspend" and n["status"] == "active":
             cur.execute("UPDATE names SET status = 'suspended' WHERE id = %s", (nid,))
