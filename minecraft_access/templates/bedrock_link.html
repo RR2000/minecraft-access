@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ t('bl_h', bedrock=bedrock.name, java=java.name) }} · {{ t('site_long') }}{% endblock %}
+{% block main %}
+<h1>{{ t('bl_h', bedrock=bedrock.name, java=java.name) }}</h1>
+<div class="card">
+  <p>{{ t('bl_lead', bedrock=bedrock.name, java=java.name) }}</p>
+  <ul>
+    <li>{{ t('bl_java_progress', java=java.name) }}</li>
+    <li>{{ t('bl_bedrock_kept', bedrock=bedrock.name) }}</li>
+    <li>{{ t('bl_java_side_premium', java=java.name) if java.premium else t('bl_java_side_offline', java=java.name) }}</li>
+    <li>{{ t('bl_one_at_a_time', java=java.name) }}</li>
+    <li>{{ t('bl_skin') }}</li>
+    <li>{{ t('bl_rejoin', bedrock=bedrock.name) }}</li>
+  </ul>
+</div>
+<form method="post" action="{{ url_for('web.bedrock_link', bedrock_id=bedrock.id) }}" class="cta">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="java" value="{{ java.id }}">
+  <button class="btn primary" type="submit">{{ t('bl_confirm', bedrock=bedrock.name, java=java.name) }}</button>
+  <a class="btn" href="{{ url_for('web.account') }}">{{ t('bl_cancel') }}</a>
+</form>
+{% endblock %}

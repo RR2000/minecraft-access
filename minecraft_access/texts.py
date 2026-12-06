@@ -154,6 +154,44 @@ EN = {
     "pw_saved": "Game password changed: it works from your next <code>/login</code>.",
     "cancel_request": "Cancel the request for {name}",
     "request_cancelled": "Request cancelled.",
+    # Bedrock and Java as one player
+    "bl_java_also": "Also played from Bedrock as <strong>{bedrock}</strong>.",
+    "bl_plays_as": "Plays as <strong>{java}</strong>: the same player as on Java (inventory, position, experience).",
+    "bl_separate": "Separate {bedrock} from {java}",
+    "bl_separate_confirm": "Separate {bedrock} from {java}? From the next join {bedrock} is a player of its own again, "
+                           "with what it had before the link.",
+    "bl_not_seen_hint": "To play this Bedrock name as one of your Java names, join the server once from Bedrock, then "
+                        "come back here.",
+    "bl_choose": "Play {bedrock} as one of your Java names",
+    "bl_choose_hint": "Only your active Java names that no other Bedrock name plays as. The next page says what "
+                      "happens before anything changes.",
+    "bl_next": "Continue",
+    "bl_no_java_hint": "To play this Bedrock name as a Java one, you need an active Java name of yours that no other "
+                       "Bedrock name plays as.",
+    "bl_h": "Play {bedrock} as {java}",
+    "bl_lead": "From your next join from Bedrock, <strong>{bedrock}</strong> enters the worlds as <strong>{java}"
+               "</strong>: the same player as on Java, with the same UUID.",
+    "bl_java_progress": "You get the inventory, position, experience and permissions of <strong>{java}</strong> (operator "
+                        "too). What you do from Bedrock is progress of {java}, on Java as well.",
+    "bl_bedrock_kept": "What <strong>{bedrock}</strong> has now in the worlds (inventory, position, experience) is not "
+                       "moved and not deleted: it stays apart, unused, and comes back if you separate the two names.",
+    "bl_java_side_premium": "On Java nothing changes for {java}: you still join with your Microsoft account.",
+    "bl_java_side_offline": "On Java nothing changes for {java}: the game password stays and Java still asks for "
+                            "<code>/login</code>. From Bedrock your Xbox account is enough, no password.",
+    "bl_one_at_a_time": "{java} plays from one place at a time: while it is in the game from Java, a join from Bedrock "
+                        "is refused, and the other way round.",
+    "bl_skin": "From Bedrock the others see the default skin, not your Bedrock one.",
+    "bl_rejoin": "If you are in the game as {bedrock} right now, you are disconnected: join again.",
+    "bl_confirm": "Link {bedrock} to {java}",
+    "bl_cancel": "Cancel",
+    "bl_done": "Done: from the next join from Bedrock, {bedrock} plays as {java}.",
+    "bl_separated": "{bedrock} is separated from {java}: from the next join it is a player of its own again.",
+    "bl_not_yours": "That link is not possible: both names must be yours.",
+    "bl_kinds": "That link is not possible: it joins a Bedrock name to a Java name.",
+    "bl_not_active": "That link is not possible: both names must be active (approved).",
+    "bl_not_seen": "Join the server once from Bedrock with this name first, then link it.",
+    "bl_already": "This Bedrock name already plays as a Java name: separate it first.",
+    "bl_java_taken": "Another Bedrock name already plays as that Java name: separate it first.",
     "add_h": "Add a name",
     "add_lead": "It starts in the game: join the server with the name you want to add and click the link in the chat, "
                 "in a browser where you are already signed in here.",
@@ -375,6 +413,10 @@ EN = {
     "a_reset_confirm": "Create a link for a new password of {name}?",
     "a_unlink_x": "Unlink {name}",
     "a_unlink_confirm": "Unlink {name}? It goes back to reserved and the password is deleted.",
+    "a_plays_as": "Plays as <strong>{java}</strong> (Bedrock and Java are one player).",
+    "a_also_bedrock": "Also played from Bedrock as <strong>{bedrock}</strong>.",
+    "a_separate_x": "Separate {name} from {java}",
+    "a_separate_confirm": "Separate {name} from {java}? From the next join {name} is a player of its own again.",
     "a_no_names": "No names.",
     "a_requests": "Requests",
     "a_kind": "Kind",
@@ -606,6 +648,44 @@ IT = {
     "pw_saved": "Password di gioco cambiata: vale dal prossimo <code>/login</code>.",
     "cancel_request": "Annulla la richiesta per {name}",
     "request_cancelled": "Richiesta annullata.",
+    # Bedrock e Java, un solo giocatore
+    "bl_java_also": "Si gioca anche da Bedrock come <strong>{bedrock}</strong>.",
+    "bl_plays_as": "Gioca come <strong>{java}</strong>: lo stesso giocatore di Java (inventario, posizione, esperienza).",
+    "bl_separate": "Separa {bedrock} da {java}",
+    "bl_separate_confirm": "Separare {bedrock} da {java}? Dal prossimo ingresso {bedrock} torna un giocatore a sé, con "
+                           "quello che aveva prima del collegamento.",
+    "bl_not_seen_hint": "Per giocare questo nome Bedrock come uno dei tuoi nomi Java, entra una volta nel server da "
+                        "Bedrock, poi torna qui.",
+    "bl_choose": "Gioca {bedrock} come uno dei tuoi nomi Java",
+    "bl_choose_hint": "Solo i tuoi nomi Java attivi che nessun altro nome Bedrock usa già. La pagina seguente dice cosa "
+                      "succede prima di cambiare qualcosa.",
+    "bl_next": "Continua",
+    "bl_no_java_hint": "Per giocare questo nome Bedrock come un nome Java serve un tuo nome Java attivo che nessun altro "
+                       "nome Bedrock usa già.",
+    "bl_h": "Gioca {bedrock} come {java}",
+    "bl_lead": "Dal prossimo ingresso da Bedrock, <strong>{bedrock}</strong> entra nei mondi come <strong>{java}"
+               "</strong>: lo stesso giocatore di Java, con lo stesso UUID.",
+    "bl_java_progress": "Hai l'inventario, la posizione, l'esperienza e i permessi di <strong>{java}</strong> (anche "
+                        "operatore). Quello che fai da Bedrock vale per {java}, anche su Java.",
+    "bl_bedrock_kept": "Quello che <strong>{bedrock}</strong> ha adesso nei mondi (inventario, posizione, esperienza) "
+                       "non si sposta e non si cancella: resta da parte, inutilizzato, e torna se separi i due nomi.",
+    "bl_java_side_premium": "Su Java per {java} non cambia niente: entri sempre con il tuo account Microsoft.",
+    "bl_java_side_offline": "Su Java per {java} non cambia niente: la password di gioco resta e Java chiede sempre "
+                            "<code>/login</code>. Da Bedrock basta il tuo account Xbox, senza password.",
+    "bl_one_at_a_time": "{java} gioca da un posto alla volta: mentre è in gioco da Java, l'ingresso da Bedrock è "
+                        "rifiutato, e viceversa.",
+    "bl_skin": "Da Bedrock gli altri vedono la skin predefinita, non la tua di Bedrock.",
+    "bl_rejoin": "Se adesso sei in gioco come {bedrock}, vieni disconnesso: rientra.",
+    "bl_confirm": "Collega {bedrock} a {java}",
+    "bl_cancel": "Annulla",
+    "bl_done": "Fatto: dal prossimo ingresso da Bedrock, {bedrock} gioca come {java}.",
+    "bl_separated": "{bedrock} è separato da {java}: dal prossimo ingresso torna un giocatore a sé.",
+    "bl_not_yours": "Collegamento non possibile: i due nomi devono essere tuoi.",
+    "bl_kinds": "Collegamento non possibile: si collega un nome Bedrock a un nome Java.",
+    "bl_not_active": "Collegamento non possibile: i due nomi devono essere attivi (approvati).",
+    "bl_not_seen": "Prima entra una volta nel server da Bedrock con questo nome, poi collegalo.",
+    "bl_already": "Questo nome Bedrock gioca già come un nome Java: prima separalo.",
+    "bl_java_taken": "Un altro nome Bedrock gioca già come quel nome Java: prima separalo.",
     "add_h": "Aggiungi un nome",
     "add_lead": "Si parte dal gioco: entra nel server con il nome che vuoi aggiungere e clicca il link che compare "
                 "in chat, da un browser dove sei già entrato qui.",
@@ -819,6 +899,10 @@ IT = {
     "a_reset_confirm": "Creare un link per una nuova password di {name}?",
     "a_unlink_x": "Scollega {name}",
     "a_unlink_confirm": "Scollegare {name}? Torna riservato, la password si cancella.",
+    "a_plays_as": "Gioca come <strong>{java}</strong> (Bedrock e Java sono un solo giocatore).",
+    "a_also_bedrock": "Si gioca anche da Bedrock come <strong>{bedrock}</strong>.",
+    "a_separate_x": "Separa {name} da {java}",
+    "a_separate_confirm": "Separare {name} da {java}? Dal prossimo ingresso {name} torna un giocatore a sé.",
     "a_no_names": "Nessun nome.",
     "a_requests": "Richieste",
     "a_kind": "Tipo",

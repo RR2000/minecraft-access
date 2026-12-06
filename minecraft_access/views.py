@@ -256,13 +256,19 @@ def game_link(token):
 
 # ------------------------------------------------------------------------------------------- my accounts
 def my_names(uid):
-    return db.all_rows("""SELECT n.*, r.id AS request_id FROM names n
+    """The person's names, with the pending request and the Bedrock/Java link on either side."""
+    return db.all_rows("""SELECT n.*, r.id AS request_id, j.name AS linked_name, b.name AS bedrock_name
+                            FROM names n
                             LEFT JOIN requests r ON r.name_id = n.id AND r.status = 'pending'
+                            LEFT JOIN names j ON j.id = n.linked_to
+                            LEFT JOIN names b ON b.linked_to = n.id
                            WHERE n.person_id = %s ORDER BY n.created_at""", (uid,))
 
 
 def render_account(names, errors=None, open_pw=None, add=None, add_error=None):
-    return render_template("account.html", names=names, add=add, add_error=add_error, errors=errors or {},
+    # Java names a Bedrock name of the same person can be linked to: active, not linked yet
+    javas = [n for n in names if not game.is_bedrock(n["name"]) and n["status"] == "active" and not n["bedrock_name"]]
+    return render_template("account.html", names=names, javas=javas, add=add, add_error=add_error, errors=errors or {},
                            open_pw=open_pw, manage_url=cfg()["OIDC_ISSUER"] + "/ui/console/users/me",
                            address=cfg()["SERVER_ADDRESS"])
 
@@ -301,6 +307,39 @@ def account_cancel(rid):
     if not service.cancel_request(g.user["id"], rid):
         abort(404)
     flash("request_cancelled")
+    return redirect(url_for("web.account"))
+
+
+# ------------------------------------------------------------------------------------------- Bedrock and Java as one
+@bp.route("/account/bedrock/<int:bedrock_id>/link", methods=["GET", "POST"])
+@login_required
+def bedrock_link(bedrock_id):
+    """Linking a Bedrock name to a Java name of the same person: a page that says what happens (whose inventory) and
+    asks to confirm; the POST does it."""
+    limit("bedrock_link", 20, 600)
+    java_id = request.values.get("java", type=int)
+    names = {n["id"]: n for n in my_names(g.user["id"])}
+    bedrock, java = names.get(bedrock_id), names.get(java_id)
+    problem = service.bedrock_link_problem(bedrock, java, g.user["id"])
+    if problem is None and request.method == "POST":
+        problem = service.link_bedrock(g.user["id"], bedrock_id, java_id)
+        if problem is None:
+            flash(g.t["bl_done"].format(bedrock=bedrock["name"], java=java["name"]), "raw")
+            return redirect(url_for("web.account"))
+    if problem:
+        flash(problem)
+        return redirect(url_for("web.account"))
+    return render_template("bedrock_link.html", bedrock=bedrock, java=java)
+
+
+@bp.post("/account/bedrock/<int:bedrock_id>/unlink")
+@login_required
+def bedrock_unlink(bedrock_id):
+    java = service.unlink_bedrock(bedrock_id, g.user["id"], owner_id=g.user["id"])
+    if java is None:
+        abort(404)
+    names = {n["id"]: n for n in my_names(g.user["id"])}
+    flash(g.t["bl_separated"].format(bedrock=names[bedrock_id]["name"], java=java), "raw")
     return redirect(url_for("web.account"))
 
 
