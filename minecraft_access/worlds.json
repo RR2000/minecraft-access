@@ -35,6 +35,12 @@
       "title": "Small PPs Server",
       "en": "The summer 2023 world, normal. Playable again.",
       "it": "Il mondo dell'estate 2023, normale. Tornato giocabile."
+    },
+    {
+      "name": "skyblock",
+      "title": "Skyblock",
+      "en": "Islands in the sky: /island for classic Skyblock with challenges, /oneblock for OneBlock.",
+      "it": "Isole nel cielo: /island per lo Skyblock classico con le sfide, /oneblock per OneBlock."
     }
   ]
 }
