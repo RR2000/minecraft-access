@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from minecraft_access import console
 from tests.conftest import sql
 from tests.test_admin import admin
@@ -188,7 +190,9 @@ def test_console_command(make_browser, plugin):
 
 
 def test_retention(plugin, app):
-    push(plugin, log("proxy", "old", at="2026-11-01T00:00:00Z"), log("proxy", "new"))
+    # "new" is stamped now: the fixed T of the other tests is older than the 3 days kept once a few days have passed
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    push(plugin, log("proxy", "old", at="2026-11-01T00:00:00Z"), log("proxy", "new", at=now))
     with app.app_context():
         from minecraft_access import db
         with db.tx() as cur:
