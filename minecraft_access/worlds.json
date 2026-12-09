@@ -41,6 +41,12 @@
       "title": "Skyblock",
       "en": "Islands in the sky: /island for classic Skyblock with challenges, /oneblock for OneBlock.",
       "it": "Isole nel cielo: /island per lo Skyblock classico con le sfide, /oneblock per OneBlock."
+    },
+    {
+      "name": "tbilisi",
+      "title": "Tbilisi",
+      "en": "A new world (December 2026): survival, hard difficulty.",
+      "it": "Un mondo nuovo (dicembre 2026): sopravvivenza, difficolta' difficile."
     }
   ]
 }
