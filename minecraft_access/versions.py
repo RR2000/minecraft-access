@@ -1,0 +1,102 @@
+"""Versions page of the admin panel (admin only, read only): which Minecraft clients can join through the proxy and
+which version each world runs, against the newest releases.
+
+Data path: a cron job of ferraglia on the host (tools/minecraft_versions.py, hourly) writes one JSON file: newest
+Mojang release and snapshot, newest Bedrock release, newest Paper, the ViaVersion and Geyser pins with what they
+accept, and per world the configured version, its channel and the version in level.dat. The folder is mounted read
+only (MC_VERSIONS_FILE). The app adds the version the plugin reports for each world (table worlds). No buttons, no
+writes, no calls to the internet from the app."""
+import json
+from datetime import datetime, timedelta, timezone
+
+from flask import render_template
+
+from .admin import ADMIN, bp, cfg
+from .security import role_required
+
+STALE_AFTER = timedelta(hours=3)   # the cron runs every hour: three missed runs and the page says so
+MAX_BYTES = 1024 * 1024
+
+
+def parse_time(value):
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00")) if value else None
+    except ValueError:
+        return None
+
+
+def load(path):
+    """The generator's file, or None when it is missing, too big or not valid JSON (the page then says so)."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            text = f.read(MAX_BYTES + 1)
+        if len(text) > MAX_BYTES:
+            return None
+        data = json.loads(text)
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def vkey(v):
+    return tuple(int(p) if p.isdigit() else 0 for p in str(v).split("."))
+
+
+def java_status(d):
+    """Can a player with the newest Minecraft Java release join? ok / ko / unknown, plus what explains it."""
+    moj, via = d.get("mojang") or {}, d.get("viaversion") or {}
+    release, clients = moj.get("release"), via.get("clients") or []
+    out = {"release": release, "release_time": parse_time(moj.get("release_time")), "pin": via.get("version"),
+           "enabled": via.get("enabled", True), "oldest": clients[0] if clients else None,
+           "newest": clients[-1] if clients else None, "latest": via.get("latest"), "fix": via.get("fix"),
+           "since": parse_time(moj.get("release_time")) or parse_time(via.get("since"))}
+    supported = via.get("release_supported")
+    out["state"] = "unknown" if not release or supported is None else ("ok" if supported else "ko")
+    return out
+
+
+def bedrock_status(d):
+    """Can a player with the newest Bedrock release join through Geyser? ok / ko / unknown."""
+    bed, gey = d.get("bedrock") or {}, d.get("geyser") or {}
+    listed = sorted(gey.get("bedrock") or [], key=vkey)
+    out = {"release": bed.get("release"), "preview": bed.get("preview"), "pin": gey.get("version"),
+           "build": gey.get("build"), "enabled": gey.get("enabled", True), "match": gey.get("release_match"),
+           "installed": gey.get("installed_here", False), "oldest": listed[0] if listed else None,
+           "newest": listed[-1] if listed else None, "latest_build": gey.get("latest_build"),
+           "latest_build_time": parse_time(gey.get("latest_build_time")), "since": parse_time(gey.get("since"))}
+    supported = gey.get("release_supported")
+    out["state"] = "unknown" if not out["release"] or supported is None else ("ok" if supported else "ko")
+    out["newer_build"] = bool(out["latest_build"] and out["build"] and out["latest_build"] > out["build"])
+    return out
+
+
+def world_rows(d, states):
+    """Worlds of the file with the title and the running version from the app (worlds.json and the plugin)."""
+    by_name = {w["name"]: w for w in states["worlds"]}
+    rows = []
+    for w in d.get("worlds") or []:
+        s = by_name.get(w.get("name"), {})
+        configured = str(w.get("configured") or "LATEST")
+        latest = configured.upper() == "LATEST"
+        channel = w.get("channel") or "latest-stable"
+        rows.append({**w, "title": s.get("title", w.get("name")), "running": s.get("version"),
+                     "latest": latest, "channel": channel, "saved_at": parse_time(w.get("saved_at")),
+                     # phase 2 aligns them; until then the page says where compose.yml and the channel disagree
+                     "differs": (channel == "latest-stable") != latest})
+    return rows
+
+
+@bp.get("/versions")
+@role_required(*ADMIN)
+def versions():
+    from .views import world_states
+    d = load(cfg()["VERSIONS_FILE"])
+    if d is None:
+        return render_template("admin/versions.html", d=None)
+    generated = parse_time(d.get("generated_at"))
+    stale = generated is None or datetime.now(timezone.utc) - generated > STALE_AFTER
+    moj, pap = d.get("mojang") or {}, d.get("paper") or {}
+    return render_template("admin/versions.html", d=d, generated=generated, stale=stale, java=java_status(d),
+                           bedrock=bedrock_status(d), paper=pap, snapshot=moj.get("snapshot"),
+                           snapshot_time=parse_time(moj.get("snapshot_time")),
+                           worlds=world_rows(d, world_states()), errors=[str(e) for e in d.get("errors") or []])

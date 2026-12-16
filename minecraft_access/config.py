@@ -23,6 +23,7 @@ def load(env=None):
         "BASE_URL": e.get("MC_BASE_URL", "https://minecraft.raoulrondinella.dev").rstrip("/"),
         "ENV_LABEL": e.get("MC_ENV_LABEL", ""),
         "SERVER_ADDRESS": e.get("MC_SERVER_ADDRESS", "raoulrondinella.dev"),
+        "VERSIONS_FILE": e.get("MC_VERSIONS_FILE", "/versions/versions.json"),   # written by ferraglia, read only
         "CORS_ORIGIN": e.get("MC_CORS_ORIGIN", "https://raoulrondinella.dev"),
         "SESSION_KEY": e.get("MC_SESSION_KEY", ""),
         "SIGNING_KEY": e.get("MC_SIGNING_KEY", ""),

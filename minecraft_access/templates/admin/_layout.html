@@ -5,8 +5,8 @@
   <ul>
   {% set nav = tx('a_nav') %}
   {% set items = [('admin.summary', 'summary'), ('admin.requests', 'requests'), ('admin.people', 'people'),
-                  ('admin.worlds', 'worlds'), ('admin.online', 'online'), ('admin.security', 'security'),
-                  ('admin.console', 'console'), ('admin.log_page', 'log'),
+                  ('admin.worlds', 'worlds'), ('admin.versions', 'versions'), ('admin.online', 'online'),
+                  ('admin.security', 'security'), ('admin.console', 'console'), ('admin.log_page', 'log'),
                   ('admin.approvers', 'approvers')]
      if user.role == 'admin' else [('admin.requests', 'requests'), ('admin.online', 'online')] %}
   {% for ep, key in items %}

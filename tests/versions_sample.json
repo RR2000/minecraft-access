@@ -1,0 +1,146 @@
+{
+ "bedrock": {
+  "preview": "27.0",
+  "release": "26.71"
+ },
+ "errors": [],
+ "generated_at": "2026-12-16T13:57:19+00:00",
+ "geyser": {
+  "bedrock": [
+   "26.40",
+   "26.41",
+   "26.42",
+   "26.43",
+   "26.44",
+   "26.45",
+   "26.50",
+   "26.51",
+   "26.52",
+   "26.60",
+   "26.61",
+   "26.62",
+   "26.63",
+   "26.64",
+   "26.65",
+   "26.66",
+   "26.70"
+  ],
+  "build": 1326,
+  "enabled": true,
+  "installed_here": true,
+  "release_match": "same-line",
+  "release_supported": true,
+  "since": null,
+  "status": null,
+  "version": "2.12.2",
+  "latest_build": 1338,
+  "latest_build_time": "2026-12-15T10:12:00Z"
+ },
+ "machine": "prod",
+ "mojang": {
+  "release": "26.4",
+  "release_time": "2026-12-08T09:55:40+00:00",
+  "snapshot": "26.4.1-rc-3",
+  "snapshot_time": "2026-12-15T14:17:22+00:00"
+ },
+ "paper": {
+  "newest": "26.4",
+  "newest_build": 71,
+  "newest_channel": "ALPHA",
+  "stable": "26.3",
+  "stable_build": 277
+ },
+ "viaversion": {
+  "clients": [
+   "1.8",
+   "1.8.1",
+   "1.8.2",
+   "1.8.3",
+   "1.8.4",
+   "1.8.5",
+   "1.8.6",
+   "1.8.7",
+   "1.8.8",
+   "1.8.9",
+   "26.1",
+   "26.1.1",
+   "26.1.2",
+   "26.2",
+   "26.3",
+   "26.4"
+  ],
+  "enabled": true,
+  "fix": null,
+  "latest": "5.13.1",
+  "release_supported": true,
+  "since": null,
+  "status": null,
+  "version": "5.13.0"
+ },
+ "worlds": [
+  {
+   "channel": "latest-stable",
+   "configured": "LATEST",
+   "name": "sbambapuncs",
+   "reason": null,
+   "saved_at": "2026-12-14T21:03:11+00:00",
+   "saved_by": "26.3"
+  },
+  {
+   "channel": "latest-stable",
+   "configured": "LATEST",
+   "name": "val-di-susa",
+   "reason": null,
+   "saved_at": "2026-12-14T21:03:11+00:00",
+   "saved_by": "26.3"
+  },
+  {
+   "channel": "latest-stable",
+   "configured": "LATEST",
+   "name": "beirut",
+   "reason": null,
+   "saved_at": "2026-12-14T21:03:11+00:00",
+   "saved_by": "26.3"
+  },
+  {
+   "channel": "latest-stable",
+   "configured": "LATEST",
+   "name": "vecchia-lobby",
+   "reason": null,
+   "saved_at": "2026-12-14T21:03:11+00:00",
+   "saved_by": "26.3"
+  },
+  {
+   "channel": "latest-stable",
+   "configured": "LATEST",
+   "name": "raoul-server",
+   "reason": null,
+   "saved_at": "2026-12-14T21:03:11+00:00",
+   "saved_by": "26.3"
+  },
+  {
+   "channel": "latest-stable",
+   "configured": "LATEST",
+   "name": "small-pps",
+   "reason": null,
+   "saved_at": "2026-12-14T21:03:11+00:00",
+   "saved_by": "26.3"
+  },
+  {
+   "channel": "pinned",
+   "configured": "26.3",
+   "name": "skyblock",
+   "reason": "BentoBox 3.25.1 and its addons (worlds/skyblock/plugins.txt) support Paper 26.3; a newer Paper only once they do.",
+   "saved_at": "2026-12-14T21:03:11+00:00",
+   "saved_by": "26.3"
+  },
+  {
+   "channel": "latest-stable",
+   "configured": "26.3",
+   "name": "tbilisi",
+   "reason": null,
+   "saved_at": "2026-12-14T21:03:11+00:00",
+   "saved_by": "26.3"
+  }
+ ]
+}

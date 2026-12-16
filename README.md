@@ -13,7 +13,7 @@ app who may join, reports the state of the worlds and runs the commands of the a
   "Create an account". Then "My Minecraft accounts", rules, privacy, FAQ.
 - Panel for the admin: summary and alarms, requests, people and names (suspend, unlink, reset the game password with
   a link, merge two people, operator yes or no, reserved names), worlds (wake up, sleep, back up now), who is online
-  (kick, ban), security (refused logins, bursts, Home Assistant alarm), console, log, approvers.
+  (kick, ban), security (refused logins, bursts, Home Assistant alarm), console, versions, log, approvers.
 - Console (admin only, never approvers): the live log of the proxy and of every world, the chat, joins, leaves and
   moves between servers, with filters (source, chat or logs, level), search, pause and "follow new lines", times in
   Europe/Rome. From the same page the admin sends a message to everyone, to one world or privately to one player
@@ -23,6 +23,13 @@ app who may join, reports the state of the worlds and runs the commands of the a
   address becomes an `ip-<8 hex>` fingerprint before it is written, the words of private messages (`/msg`, `/tell`,
   `/r`...) and the arguments of password commands (`/login`...) are hidden. The page updates every 2 seconds (short
   polling: the app runs one gunicorn worker with a few threads, long-lived connections would hold them).
+- Versions (admin only, read only): can players with the newest Minecraft Java release join (does the pinned
+  ViaVersion accept it, and if not since when and which ViaVersion would) and with the newest Bedrock release (does
+  the installed Geyser accept it); newest Java snapshot, Bedrock preview, stable and newest Paper; per world the
+  configured version, its channel (latest stable or pinned, with the reason), the version the plugin reports and the
+  one that last saved it. The data comes from one JSON file written every hour by ferraglia
+  (`tools/minecraft_versions.py`) and mounted read only (`MC_VERSIONS_FILE`): the app calls nothing on the internet
+  and changes nothing; versions are changed in ferraglia.
 - Approvers (added by the admin with their e-mail) see the requests and who is online, nothing else. Every request goes
   to all of them by mail with links that work only for them; the first one who decides closes it, the others get
   "already approved by X".
@@ -119,6 +126,7 @@ Java. A page says what happens before anything changes, and the link can be undo
 | `MC_ZITADEL_API`, `MC_NAME_SYNC_MINUTES` | Zitadel address for that (default: the issuer) and how often the names are read again (15) |
 | `MC_NAME_CHECK_URL` | the shared check of offensive names, e.g. `http://auth_name-check:8080` (below, "Offensive names"); empty = no check |
 | `MC_SERVER_ADDRESS` | address shown on the pages, default `raoulrondinella.dev` (port 25565, never written) |
+| `MC_VERSIONS_FILE` | file of the versions page, written by ferraglia (default `/versions/versions.json`); missing = "no data yet" |
 | `MC_ENV_LABEL` | non-empty = a "test environment" banner on every page (develop) |
 | `MC_PLUGIN_PORT`, `MC_PLUGIN_NETS` | port of the plugin API (8081) and the networks it accepts (private ranges) |
 | `MC_BURST_THRESHOLD`, `MC_SESSION_HOURS` | refused logins in 10 minutes that make a burst (10); session length (12 h) |
