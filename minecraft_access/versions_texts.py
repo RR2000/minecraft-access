@@ -1,0 +1,111 @@
+"""Texts of the versions page (admin panel), merged into texts.EN and texts.IT. Same rules as texts.py: English is
+the base, Italian a translation, same keys; values are trusted HTML, arguments escaped by t()."""
+
+EN = {
+    "v_nav": "Versions",
+    "v_lead": "Which Minecraft clients can join, and which version each world runs. Read only: versions are changed "
+              "in ferraglia (<code>compose/minecraft-game</code>).",
+    "v_no_data": "No version data yet: the ferraglia job writes it every hour after the deploy of the minecraft stack.",
+    "v_generated": "Data from {when} ({machine}).",
+    "v_stale": "The data is older than 3 hours: the hourly job of ferraglia did not run.",
+    "v_errors": "Sources that did not answer",
+    "v_clients": "Can players join?",
+    "v_supported": "Supported",
+    "v_not_supported": "NOT supported yet",
+    "v_unknown": "Unknown",
+    "v_off": "Off",
+    "v_java_ok": "Minecraft Java {release}: ViaVersion {pin} accepts it (clients {oldest} to {newest}).",
+    "v_java_ko": "Minecraft Java {release}: ViaVersion {pin} does not accept it yet, since {since}. It accepts "
+                 "clients {oldest} to {newest}; players on {release} cannot join.",
+    "v_java_fix": "ViaVersion {fix} accepts {release}: update the pin in <code>velocity/plugins.txt</code>.",
+    "v_java_nofix": "No ViaVersion release accepts {release} yet.",
+    "v_java_unknown": "Minecraft Java {release}: not known whether ViaVersion {pin} accepts it (no data from "
+                      "Modrinth).",
+    "v_java_off": "ViaVersion is off: only clients of the worlds' own version can join.",
+    "v_bedrock_ok": "Bedrock {release}: Geyser {pin} (build {build}) accepts it.",
+    "v_bedrock_ok_line": "Bedrock {release}: Geyser {pin} (build {build}) accepts it as a hotfix of the versions it "
+                         "lists ({oldest} to {newest}).",
+    "v_bedrock_ko": "Bedrock {release}: Geyser {pin} (build {build}) does not accept it yet, since {since}. It accepts "
+                    "{oldest} to {newest}.",
+    "v_bedrock_unknown": "Bedrock {release}: not known whether Geyser {pin} (build {build}) accepts it.",
+    "v_bedrock_not_here": "The Geyser jar is not on this machine: the check runs where the game runs (prod).",
+    "v_bedrock_off": "Geyser is off: Bedrock players cannot join.",
+    "v_geyser_build": "Newest Geyser {pin} build: {latest} ({when}).",
+    "v_geyser_build_newer": "Newest Geyser {pin} build: {latest} ({when}), newer than the pinned {build}.",
+    "v_newest": "Newest releases",
+    "v_java_release": "Minecraft Java release",
+    "v_java_snapshot": "Minecraft Java snapshot or release candidate",
+    "v_bedrock_release": "Bedrock release",
+    "v_bedrock_preview": "Bedrock preview",
+    "v_paper_stable": "Paper, newest stable",
+    "v_paper_newest": "Paper, newest (any channel)",
+    "v_build": "build {n}",
+    "v_out": "out {when}",
+    "v_worlds": "Worlds",
+    "v_worlds_lead": "Latest stable: the world follows the newest stable Paper. Pinned: it stays on its version, for "
+                     "the reason shown. The running version comes from the plugin, the saved one from "
+                     "<code>level.dat</code>.",
+    "v_world": "World",
+    "v_configured": "Configured",
+    "v_channel": "Channel",
+    "v_running": "Running",
+    "v_saved": "Last saved by",
+    "v_latest": "LATEST",
+    "v_channel_names": {"latest-stable": "Latest stable", "pinned": "Pinned"},
+    "v_differs": "Differs from the channel",
+    "v_none": "—",
+}
+
+IT = {
+    "v_nav": "Versioni",
+    "v_lead": "Quali client di Minecraft possono entrare e che versione usa ogni mondo. Sola lettura: le versioni si "
+              "cambiano in ferraglia (<code>compose/minecraft-game</code>).",
+    "v_no_data": "Ancora nessun dato sulle versioni: lo scrive ogni ora il job di ferraglia dopo il deploy dello stack "
+                 "minecraft.",
+    "v_generated": "Dati del {when} ({machine}).",
+    "v_stale": "I dati hanno più di 3 ore: il job orario di ferraglia non è partito.",
+    "v_errors": "Fonti che non hanno risposto",
+    "v_clients": "I giocatori possono entrare?",
+    "v_supported": "Supportata",
+    "v_not_supported": "NON ancora supportata",
+    "v_unknown": "Non si sa",
+    "v_off": "Spento",
+    "v_java_ok": "Minecraft Java {release}: ViaVersion {pin} la accetta (client da {oldest} a {newest}).",
+    "v_java_ko": "Minecraft Java {release}: ViaVersion {pin} non la accetta ancora, dal {since}. Accetta i client da "
+                 "{oldest} a {newest}; chi ha la {release} non può entrare.",
+    "v_java_fix": "ViaVersion {fix} accetta la {release}: aggiorna la versione in <code>velocity/plugins.txt</code>.",
+    "v_java_nofix": "Nessuna versione di ViaVersion accetta ancora la {release}.",
+    "v_java_unknown": "Minecraft Java {release}: non si sa se ViaVersion {pin} la accetta (nessun dato da Modrinth).",
+    "v_java_off": "ViaVersion è spento: entrano solo i client della versione dei mondi.",
+    "v_bedrock_ok": "Bedrock {release}: Geyser {pin} (build {build}) la accetta.",
+    "v_bedrock_ok_line": "Bedrock {release}: Geyser {pin} (build {build}) la accetta come correzione delle versioni "
+                         "che elenca (da {oldest} a {newest}).",
+    "v_bedrock_ko": "Bedrock {release}: Geyser {pin} (build {build}) non la accetta ancora, dal {since}. Accetta da "
+                    "{oldest} a {newest}.",
+    "v_bedrock_unknown": "Bedrock {release}: non si sa se Geyser {pin} (build {build}) la accetta.",
+    "v_bedrock_not_here": "Il jar di Geyser non è su questa macchina: il controllo si fa dove gira il gioco (prod).",
+    "v_bedrock_off": "Geyser è spento: i giocatori Bedrock non possono entrare.",
+    "v_geyser_build": "Ultima build di Geyser {pin}: {latest} ({when}).",
+    "v_geyser_build_newer": "Ultima build di Geyser {pin}: {latest} ({when}), più nuova della {build} in uso.",
+    "v_newest": "Ultime uscite",
+    "v_java_release": "Minecraft Java, release",
+    "v_java_snapshot": "Minecraft Java, snapshot o release candidate",
+    "v_bedrock_release": "Bedrock, release",
+    "v_bedrock_preview": "Bedrock, anteprima",
+    "v_paper_stable": "Paper, ultima stabile",
+    "v_paper_newest": "Paper, ultima (qualsiasi canale)",
+    "v_build": "build {n}",
+    "v_out": "uscita il {when}",
+    "v_worlds": "Mondi",
+    "v_worlds_lead": "Ultima stabile: il mondo segue l'ultima Paper stabile. Fissa: resta sulla sua versione, per il "
+                     "motivo indicato. La versione in uso arriva dal plugin, quella salvata da <code>level.dat</code>.",
+    "v_world": "Mondo",
+    "v_configured": "Configurata",
+    "v_channel": "Canale",
+    "v_running": "In uso",
+    "v_saved": "Salvato l'ultima volta da",
+    "v_latest": "LATEST",
+    "v_channel_names": {"latest-stable": "Ultima stabile", "pinned": "Fissa"},
+    "v_differs": "Diversa dal canale",
+    "v_none": "—",
+}

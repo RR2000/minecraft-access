@@ -1,0 +1,74 @@
+{% extends "admin/_layout.html" %}
+{% block heading %}{{ tx('a_nav')['versions'] }}{% endblock %}
+{% block body %}
+<p class="lead">{{ t('v_lead') }}</p>
+{% if d is none %}
+<p class="notice" data-versions-empty>{{ t('v_no_data') }}</p>
+{% else %}
+{% set dash = tx('v_none') %}
+<p class="muted small">{{ t('v_generated', when=when(generated) if generated else dash, machine=d.machine or dash) }}</p>
+{% if stale %}<p class="alert" data-versions-stale>{{ t('v_stale') }}</p>{% endif %}
+
+<h2>{{ t('v_clients') }}</h2>
+{% set j = java %}
+{% set jstate = 'off' if not j.enabled else j.state %}
+<div class="card{% if jstate == 'ok' %} ok{% elif jstate == 'ko' %} ko{% endif %}" data-status="java-{{ jstate }}">
+  <p><strong>Java · {{ t({'ok': 'v_supported', 'ko': 'v_not_supported', 'unknown': 'v_unknown', 'off': 'v_off'}[jstate]) }}</strong></p>
+  {% if jstate == 'off' %}<p>{{ t('v_java_off') }}</p>
+  {% elif jstate == 'ok' %}<p>{{ t('v_java_ok', release=j.release, pin=j.pin, oldest=j.oldest or dash, newest=j.newest or dash) }}</p>
+  {% elif jstate == 'ko' %}<p>{{ t('v_java_ko', release=j.release, pin=j.pin, since=when(j.since, '%d/%m/%Y') if j.since else dash, oldest=j.oldest or dash, newest=j.newest or dash) }}</p>
+    <p>{% if j.fix %}{{ t('v_java_fix', fix=j.fix, release=j.release) }}{% else %}{{ t('v_java_nofix', release=j.release) }}{% endif %}</p>
+  {% else %}<p>{{ t('v_java_unknown', release=j.release or dash, pin=j.pin or dash) }}</p>{% endif %}
+</div>
+{% set b = bedrock %}
+{% set bstate = 'off' if not b.enabled else b.state %}
+<div class="card{% if bstate == 'ok' %} ok{% elif bstate == 'ko' %} ko{% endif %}" data-status="bedrock-{{ bstate }}">
+  <p><strong>Bedrock · {{ t({'ok': 'v_supported', 'ko': 'v_not_supported', 'unknown': 'v_unknown', 'off': 'v_off'}[bstate]) }}</strong></p>
+  {% if bstate == 'off' %}<p>{{ t('v_bedrock_off') }}</p>
+  {% elif bstate == 'ok' and b.match == 'same-line' %}<p>{{ t('v_bedrock_ok_line', release=b.release, pin=b.pin, build=b.build, oldest=b.oldest or dash, newest=b.newest or dash) }}</p>
+  {% elif bstate == 'ok' %}<p>{{ t('v_bedrock_ok', release=b.release, pin=b.pin, build=b.build) }}</p>
+  {% elif bstate == 'ko' %}<p>{{ t('v_bedrock_ko', release=b.release, pin=b.pin, build=b.build, since=when(b.since, '%d/%m/%Y') if b.since else dash, oldest=b.oldest or dash, newest=b.newest or dash) }}</p>
+  {% else %}<p>{{ t('v_bedrock_unknown', release=b.release or dash, pin=b.pin or dash, build=b.build or dash) }}</p>
+    {% if not b.installed %}<p class="muted small">{{ t('v_bedrock_not_here') }}</p>{% endif %}{% endif %}
+  {% if b.latest_build %}<p class="muted small">{{ t('v_geyser_build_newer' if b.newer_build else 'v_geyser_build', pin=b.pin, latest=b.latest_build, build=b.build, when=when(b.latest_build_time, '%d/%m/%Y') if b.latest_build_time else dash) }}</p>{% endif %}
+</div>
+
+<h2>{{ t('v_newest') }}</h2>
+<table class="table">
+  <tbody>
+    <tr><th scope="row">{{ t('v_java_release') }}</th><td>{{ java.release or dash }}{% if java.release_time %} <span class="muted small">· {{ t('v_out', when=when(java.release_time, '%d/%m/%Y')) }}</span>{% endif %}</td></tr>
+    <tr><th scope="row">{{ t('v_java_snapshot') }}</th><td>{{ snapshot or dash }}{% if snapshot_time %} <span class="muted small">· {{ t('v_out', when=when(snapshot_time, '%d/%m/%Y')) }}</span>{% endif %}</td></tr>
+    <tr><th scope="row">{{ t('v_bedrock_release') }}</th><td>{{ bedrock.release or dash }}</td></tr>
+    <tr><th scope="row">{{ t('v_bedrock_preview') }}</th><td>{{ bedrock.preview or dash }}</td></tr>
+    <tr><th scope="row">{{ t('v_paper_stable') }}</th><td>{{ paper.stable or dash }}{% if paper.stable_build %} <span class="muted small">· {{ t('v_build', n=paper.stable_build) }}</span>{% endif %}</td></tr>
+    <tr><th scope="row">{{ t('v_paper_newest') }}</th><td>{{ paper.newest or dash }}{% if paper.newest_channel %} <span class="tag">{{ paper.newest_channel }}</span>{% endif %}{% if paper.newest_build %} <span class="muted small">· {{ t('v_build', n=paper.newest_build) }}</span>{% endif %}</td></tr>
+  </tbody>
+</table>
+
+<h2>{{ t('v_worlds') }}</h2>
+<p class="muted">{{ t('v_worlds_lead') }}</p>
+{% set names = tx('v_channel_names') %}
+<table class="table">
+  <thead><tr><th scope="col">{{ t('v_world') }}</th><th scope="col">{{ t('v_configured') }}</th><th scope="col">{{ t('v_channel') }}</th><th scope="col">{{ t('v_running') }}</th><th scope="col">{{ t('v_saved') }}</th></tr></thead>
+  <tbody>
+  {% for w in worlds %}
+    <tr data-world="{{ w.name }}">
+      <td data-label="{{ t('v_world') }}">{{ w.title }} <span class="muted small"><code>{{ w.name }}</code></span></td>
+      <td data-label="{{ t('v_configured') }}">{{ t('v_latest') if w.latest else w.configured }}</td>
+      <td data-label="{{ t('v_channel') }}">{{ names.get(w.channel, w.channel) }}{% if w.differs %} <span class="tag">{{ t('v_differs') }}</span>{% endif %}
+        {% if w.reason %}<br><span class="muted small">{{ w.reason }}</span>{% endif %}</td>
+      <td data-label="{{ t('v_running') }}">{{ w.running or dash }}</td>
+      <td data-label="{{ t('v_saved') }}">{{ w.saved_by or dash }}{% if w.saved_at %} <span class="muted small">· {{ when(w.saved_at) }}</span>{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5">{{ t('a_nothing') }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if errors %}
+<h2>{{ t('v_errors') }}</h2>
+<ul class="small">{% for e in errors %}<li><code>{{ e }}</code></li>{% endfor %}</ul>
+{% endif %}
+{% endif %}
+{% endblock %}

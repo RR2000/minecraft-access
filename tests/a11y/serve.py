@@ -95,6 +95,8 @@ def main():
         "MC_PLUGIN_TOKEN": PLUGIN_TOKEN, "MC_OIDC_ISSUER": idp.issuer, "MC_OIDC_CLIENT_ID": idp.client_id,
         "MC_OIDC_CLIENT_SECRET": idp.client_secret, "MC_OIDC_ALLOW_HTTP": "1", "MC_BACKGROUND": "0",
         "MC_ADMIN_EMAILS": "raoul@example.invalid", "MC_ENV_LABEL": "",
+        "MC_VERSIONS_FILE": os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                         "versions_sample.json"),
         "DB_HOST": DB["host"], "DB_PORT": str(DB["port"]), "DB_NAME": DB["dbname"], "DB_USER": DB["user"],
         "DB_PASSWORD": DB["password"],
     }
@@ -106,7 +108,7 @@ def main():
                    "/c/" + game.make_link_token(LINK_KEY, "Newbie_1", False)],
         "signed_in": ["/account", "/account?name=Newbie_1", "/admin/", "/admin/requests", "/admin/people",
                       "/admin/people/1", "/admin/people/1/merge?into=2", "/admin/worlds", "/admin/online",
-                      "/admin/security", "/admin/console", "/admin/log", "/admin/approvers", "/admin/people/3",
+                      "/admin/security", "/admin/console", "/admin/versions", "/admin/log", "/admin/approvers", "/admin/people/3",
                       "/account/bedrock/8/link?java=6"],
         # signed in, the game link shows the form (offline: password fields)
         "link": "/c/" + game.make_link_token(LINK_KEY, "Newbie_2", False),
