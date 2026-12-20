@@ -167,7 +167,9 @@ def test_home_status_rules():
     assert home_status(moved) == {"play": "26.4.1", "behind": False, "newest": True}
     # no data the gate would trust: the page keeps the plugin's version
     assert home_status(None) is None
-    assert home_status(sample()) is None                           # every world LATEST: no version named
+    latest = today()
+    latest["worlds"] = [{**w, "configured": "LATEST"} if w["channel"] != "pinned" else w for w in latest["worlds"]]
+    assert home_status(latest) is None                             # every world LATEST: no version named
     old = today()
     old["generated_at"] = (datetime.now(timezone.utc) - timedelta(hours=4)).isoformat()
     assert home_status(old) is None
