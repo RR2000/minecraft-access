@@ -1,4 +1,5 @@
 {% extends "admin/_layout.html" %}
+{% from "_release.html" import release_hint with context %}
 {% block heading %}{{ tx('a_nav')['versions'] }}{% endblock %}
 {% block body %}
 <p class="lead">{{ t('v_lead') }}</p>
@@ -8,6 +9,7 @@
 {% set dash = tx('v_none') %}
 <p class="muted small">{{ t('v_generated', when=when(generated) if generated else dash, machine=d.machine or dash) }}</p>
 {% if stale %}<p class="alert" data-versions-stale>{{ t('v_stale') }}</p>{% endif %}
+{{ release_hint(release) }}
 
 <h2>{{ t('v_clients') }}</h2>
 {% set j = java %}

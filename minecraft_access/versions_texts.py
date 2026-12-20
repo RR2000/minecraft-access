@@ -54,6 +54,15 @@ EN = {
     "v_channel_names": {"latest-stable": "Latest stable", "pinned": "Pinned"},
     "v_differs": "Differs from the channel",
     "v_none": "—",
+    # home page and versions page: the version to play with, the same as /version and the lobby line of the gate
+    "v_newer_none": "Minecraft {release} is out, but Paper does not have it yet.",
+    "v_newer_test": "Minecraft {release} is out, but Paper has it only as {a} {channel} (a test build).",
+    "v_newer_stable": "Minecraft {release} is out and Paper has a stable build of it.",
+    "v_move_soon": "The worlds stay on {play} and move to it by themselves soon, when nobody is playing.",
+    "v_move_stable": "The worlds stay on {play} and move to it by themselves as soon as Paper marks it stable.",
+    "v_move_any_build": "The worlds stay on {play} and move to it by themselves as soon as Paper has a build of it.",
+    "v_play_until": "Play with Minecraft {play} until then: this page and the lobby tell you when the worlds move.",
+    "v_play_newest": "Play with Minecraft {play}, the newest release: if your game is older, update it.",
 }
 
 IT = {
@@ -108,4 +117,13 @@ IT = {
     "v_channel_names": {"latest-stable": "Ultima stabile", "pinned": "Fissa"},
     "v_differs": "Diversa dal canale",
     "v_none": "—",
+    "v_newer_none": "È uscito Minecraft {release}, ma Paper non ce l'ha ancora.",
+    "v_newer_test": "È uscito Minecraft {release}, ma Paper ce l'ha solo in {channel} (una versione di prova).",
+    "v_newer_stable": "È uscito Minecraft {release} e Paper ce l'ha in versione stabile.",
+    "v_move_soon": "I mondi restano su {play} e ci passano da soli a breve, quando non gioca nessuno.",
+    "v_move_stable": "I mondi restano su {play} e ci passano da soli appena Paper la segna come stabile.",
+    "v_move_any_build": "I mondi restano su {play} e ci passano da soli appena Paper ne ha una build.",
+    "v_play_until": "Fino ad allora gioca con Minecraft {play}: quando i mondi passano lo dicono questa pagina e la "
+                    "lobby.",
+    "v_play_newest": "Gioca con Minecraft {play}, l'ultima versione: se il tuo gioco è più vecchio, aggiornalo.",
 }

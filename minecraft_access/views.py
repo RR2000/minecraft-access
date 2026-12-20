@@ -41,7 +41,10 @@ def world_states():
                     "players": r["players"] if (r and fresh) else 0})
     versions = [w["version"] for w in out if w["version"]]
     version = max(set(versions), key=versions.count) if versions else None
-    return {"worlds": out, "lobby": "online" if fresh else "?", "version": version,
+    from .versions import home_status, load
+    release = home_status(load(cfg()["VERSIONS_FILE"]))   # ferraglia's file: the version to play with, a newer one
+    return {"worlds": out, "lobby": "online" if fresh else "?", "version": release["play"] if release else version,
+            "release": release,
             "online": proxy["players"] if (proxy and fresh) else 0,
             "updated_at": proxy["updated_at"] if proxy else None, "fresh": fresh}
 
@@ -79,7 +82,9 @@ def set_lang(lang):
 @bp.get("/status.json")
 def status_json():
     st = world_states()
+    r = st["release"]
     data = {"address": cfg()["SERVER_ADDRESS"], "version": st["version"], "lobby": st["lobby"],
+            "newer": {"release": r["release"], "paper": r["channel"], "move": r["move"]} if r and r["behind"] else None,
             "worlds": [{"name": w["name"], "title": w["title"], "status": w["status"], "players": w["players"]}
                        for w in st["worlds"]]}
     resp = jsonify(data)
