@@ -1,0 +1,7 @@
+{# The version to play with and a newer Minecraft (versions.home_status), on the home page and the versions page. #}
+{% macro release_hint(r) %}{% if r and r.behind %}{% set c = (r.channel or '') | lower %}
+<p class="hint" data-release="behind">{{ t('v_newer_' ~ r.build, release=r.release, channel=c, a='an' if c[:1] in 'aeiou' and c else 'a') }}
+{{ t('v_move_' ~ r.move, play=r.play) }} {{ t('v_play_until', play=r.play) }}</p>
+{%- elif r and r.newest %}
+<p class="hint" data-release="newest">{{ t('v_play_newest', play=r.play) }}</p>
+{%- endif %}{% endmacro %}

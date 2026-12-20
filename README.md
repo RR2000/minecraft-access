@@ -126,7 +126,7 @@ Java. A page says what happens before anything changes, and the link can be undo
 | `MC_ZITADEL_API`, `MC_NAME_SYNC_MINUTES` | Zitadel address for that (default: the issuer) and how often the names are read again (15) |
 | `MC_NAME_CHECK_URL` | the shared check of offensive names, e.g. `http://auth_name-check:8080` (below, "Offensive names"); empty = no check |
 | `MC_SERVER_ADDRESS` | address shown on the pages, default `raoulrondinella.dev` (port 25565, never written) |
-| `MC_VERSIONS_FILE` | file of the versions page, written by ferraglia (default `/versions/versions.json`); missing = "no data yet" |
+| `MC_VERSIONS_FILE` | file of the versions page and of the home page version line, written by ferraglia (default `/versions/versions.json`); missing = "no data yet" on the versions page, the plugin's version alone on the home page |
 | `MC_ENV_LABEL` | non-empty = a "test environment" banner on every page (develop) |
 | `MC_PLUGIN_PORT`, `MC_PLUGIN_NETS` | port of the plugin API (8081) and the networks it accepts (private ranges) |
 | `MC_BURST_THRESHOLD`, `MC_SESSION_HOURS` | refused logins in 10 minutes that make a burst (10); session length (12 h) |
