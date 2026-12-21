@@ -31,14 +31,16 @@ def safe_next(value, default="/"):
 # ------------------------------------------------------------------------------------------- worlds
 def world_states():
     """Worlds of worlds.json with the last state from the plugin; '?' if the plugin is silent for 3 minutes."""
+    from .world_settings import difficulties
     rows = {r["name"]: r for r in db.all_rows("SELECT * FROM worlds")}
+    difficulty = difficulties()     # ferraglia's file: the owners change it (README, "World settings")
     proxy = rows.get("_proxy")
     fresh = proxy is not None and proxy["updated_at"] >= datetime.now(timezone.utc) - timedelta(minutes=3)
     out = []
     for w in WORLDS:
         r = rows.get(w["name"])
         out.append({**w, "status": r["status"] if (r and fresh) else "?", "version": r["version"] if r else None,
-                    "players": r["players"] if (r and fresh) else 0})
+                    "players": r["players"] if (r and fresh) else 0, "difficulty": difficulty.get(w["name"])})
     versions = [w["version"] for w in out if w["version"]]
     version = max(set(versions), key=versions.count) if versions else None
     from .versions import home_status, load
@@ -273,9 +275,10 @@ def my_names(uid):
 def render_account(names, errors=None, open_pw=None, add=None, add_error=None):
     # Java names a Bedrock name of the same person can be linked to: active, not linked yet
     javas = [n for n in names if not game.is_bedrock(n["name"]) and n["status"] == "active" and not n["bedrock_name"]]
+    from .world_settings import owned
     return render_template("account.html", names=names, javas=javas, add=add, add_error=add_error, errors=errors or {},
                            open_pw=open_pw, manage_url=cfg()["OIDC_ISSUER"] + "/ui/console/users/me",
-                           address=cfg()["SERVER_ADDRESS"])
+                           address=cfg()["SERVER_ADDRESS"], owned=owned(g.user["id"]))
 
 
 @bp.get("/account")

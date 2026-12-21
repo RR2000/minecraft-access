@@ -56,9 +56,18 @@ for (const v of views) {
     await check(p2, '/account', tag + '-it');
     await check(p2, '/', tag + '-it');
     await check(p2, '/admin/', tag + '-it');
+    await check(p2, '/worlds/tbilisi/settings', tag + '-it');
     await p2.goto(BASE + '/lang/en?next=/');
     await ctx.close();
   }
+}
+// the narrowest phone (320 px), light and dark: no horizontal scroll on the pages with the most content
+for (const scheme of schemes) {
+  const ctx = await browser.newContext({ viewport: { width: 320, height: 700 }, colorScheme: scheme, locale: 'en-US' });
+  const p = await ctx.newPage();
+  await p.goto(BASE + '/login/start?next=/account', { waitUntil: 'networkidle' });
+  for (const path of urls.narrow) await check(p, path, `narrow-${scheme}`);
+  await ctx.close();
 }
 await browser.close();
 console.log(failures ? `\n${failures} pages with problems` : '\nall pages ok');

@@ -37,10 +37,12 @@ def create_app(cfg=None):
     db.init(cfg)
 
     from . import admin, cli, console, plugin_api, versions, views  # noqa: F401 - console, versions add routes
+    from . import world_settings        # adds routes to both blueprints, before they are registered
     app.register_blueprint(views.bp)
     app.register_blueprint(admin.bp)
     app.register_blueprint(plugin_api.bp)
     cli.register(app)
+    world_settings.register(app)
 
     @app.before_request
     def before():

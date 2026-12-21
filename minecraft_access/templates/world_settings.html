@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ t('ws_h', world=w.title) }} · {{ t('site_long') }}{% endblock %}
+{% block main %}
+<h1>{{ t('ws_h', world=w.title) }}</h1>
+<p class="lead">{{ t('ws_lead') }}</p>
+<p>{% if owners %}{{ t('ws_owners', names=owners | join(', ')) }}{% else %}{{ t('ws_owners_none') }}{% endif %}</p>
+{% if rows is none %}
+  <p class="notice" data-settings-empty>{{ t('ws_no_data') }}</p>
+{% else %}
+  <p class="hint">{{ t('ws_generated', when=ago(generated)) }}</p>
+  {% if stale %}<p class="alert">{{ t('ws_stale') }}</p>{% endif %}
+  {% if test %}<p class="notice" data-settings-test>{{ t('ws_test') }}</p>{% endif %}
+  {% if not rows %}<p class="card">{{ t('ws_not_managed') }}</p>{% endif %}
+  <ul class="settings">
+  {% for s in rows %}
+    <li class="card setting" id="s-{{ s.name }}">
+      <div class="world-head">
+        <h2 class="h3" id="s-{{ s.name }}-h">{{ s.label }}</h2>
+        <span class="pills">
+          <span data-state="{{ s.pill }}"><span class="pill" data-setting-state="{{ s.state }}"><span class="dot" aria-hidden="true"></span>{{ tx('ws_state')[s.state] }}</span></span>
+          {% if s.locked %}<span data-state="locked"><span class="pill" data-setting-locked><span class="dot" aria-hidden="true"></span>{{ tx('ws_state')['locked'] }}</span></span>{% endif %}
+        </span>
+      </div>
+      <p class="hint" id="s-{{ s.name }}-hint">{{ s.hint }}</p>
+      <p><strong>{{ t('ws_now') }}:</strong> {{ s.value_label }}. {{ tx('ws_state_hint')[s.state] }}{% if s.locked %} {{ tx('ws_state_hint')['locked'] }}{% endif %}</p>
+      {% if s.pending %}
+        <p class="notice">{{ t('ws_requested', value=s.pending_label, who=s.pending.who or t('ws_someone'), when=ago(s.pending.requested_at)) }}</p>
+        {% if s.can_change %}
+        <form method="post" action="{{ url_for('web.world_setting_cancel', world=w.name, cid=s.pending.id) }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="btn small" type="submit">{{ t('ws_cancel') }}<span class="visually-hidden">: {{ s.label }}</span></button>
+        </form>
+        {% endif %}
+      {% endif %}
+      {% if s.can_change %}
+      <form class="form" method="post" action="{{ url_for('web.world_setting_change', world=w.name, setting=s.name) }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <fieldset class="targets" aria-describedby="s-{{ s.name }}-hint">
+          <legend class="visually-hidden">{{ s.label }}</legend>
+          {% for c in s.choices %}
+          <label class="check"><input type="radio" name="value" value="{{ c.key }}"{% if c.key == s.selected %} checked{% endif %}> {{ c.label }}</label>
+          {% endfor %}
+        </fieldset>
+        <button class="btn primary" type="submit">{{ t('ws_save') }}<span class="visually-hidden">: {{ s.label }}</span></button>
+      </form>
+      {% endif %}
+      {% if admin %}
+      <form method="post" action="{{ url_for('admin.world_setting_lock', world=w.name, setting=s.name, action='unlock' if s.locked else 'lock') }}" class="lock">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="btn small" type="submit" aria-describedby="s-{{ s.name }}-lock">{{ t('ws_unlock') if s.locked else t('ws_lock') }}<span class="visually-hidden">: {{ s.label }}</span></button>
+        <p class="hint small" id="s-{{ s.name }}-lock">{{ t('ws_lock_hint') }}</p>
+      </form>
+      {% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+{% endif %}
+
+<section aria-labelledby="ws-history-h">
+  <h2 id="ws-history-h">{{ t('ws_history') }}</h2>
+  <table class="table">
+    <thead><tr><th scope="col">{{ t('ws_col_when') }}</th><th scope="col">{{ t('ws_col_who') }}</th><th scope="col">{{ t('ws_col_setting') }}</th><th scope="col">{{ t('ws_col_value') }}</th><th scope="col">{{ t('ws_col_status') }}</th></tr></thead>
+    <tbody>
+    {% for c in history %}
+      <tr data-change="{{ c.id }}"><td data-label="{{ t('ws_col_when') }}">{{ when(c.requested_at) }}</td>
+        <td data-label="{{ t('ws_col_who') }}">{{ c.who or t('ws_someone') }}</td>
+        <td data-label="{{ t('ws_col_setting') }}">{{ tx('ws_settings').get(c.setting, c.setting) }}</td>
+        <td data-label="{{ t('ws_col_value') }}">{{ label(c.value) }}</td>
+        <td data-label="{{ t('ws_col_status') }}">{{ tx('ws_status')[c.status] }}{% if c.closed_at and c.status != 'pending' %} · {{ when(c.closed_at) }}{% endif %}
+          {%- if c.status == 'cancelled' and c.closer %} · {{ c.closer }}{% endif %}
+          {%- if c.commit_sha %} · <code>{{ t('ws_commit', sha=c.commit_sha[:7]) }}</code>{% endif %}
+          {%- if c.reason %}<br><span class="small" lang="en">{{ c.reason }}</span>{% endif %}</td></tr>
+    {% else %}
+      <tr><td colspan="5">{{ t('ws_history_none') }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

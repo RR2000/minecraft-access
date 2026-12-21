@@ -40,6 +40,7 @@
       <div class="world-head"><h3>{{ w.title }}</h3>
         <span class="pill"><span class="dot" aria-hidden="true"></span>{{ tx('world_state')[w.status] }}</span></div>
       <p>{{ w[lang] }}</p>
+      {% if w.difficulty %}<p class="muted small">{{ t('ws_world_line', difficulty=tx('ws_values').get(w.difficulty, w.difficulty)) }}</p>{% endif %}
       {% if w.players %}<p class="muted small">{{ tx('world_players')['one'] if w.players == 1 else tx('world_players')['many'].format(n=w.players) }}</p>{% endif %}
       <p class="cmd"><span>{{ t('command') }}:</span> <code>/server {{ w.name }}</code></p>
     </li>

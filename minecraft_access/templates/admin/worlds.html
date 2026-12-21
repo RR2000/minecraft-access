@@ -5,7 +5,7 @@
   {% if st.updated_at %}{{ t('a_worlds_state', when=when(st.updated_at)) if st.fresh else t('a_worlds_stale', when=when(st.updated_at)) }}{% else %}{{ t('a_worlds_never') }}{% endif %}</p>
 <ul class="worlds">
 {% for w in st.worlds %}
-  <li class="world" data-state="{{ w.status }}">
+  <li class="world" data-state="{{ w.status }}" id="w-{{ w.name }}">
     <div class="world-head"><h2 class="h3">{{ w.title }}</h2>
       <span class="pill"><span class="dot" aria-hidden="true"></span>{{ tx('world_state')[w.status] }}</span></div>
     <p class="muted small"><code>{{ w.name }}</code>{% if w.version %} · {{ w.version }}{% endif %} · {{ t('a_players', n=w.players) }}</p>
@@ -14,7 +14,30 @@
       <form method="post" action="{{ url_for('admin.world_action', world=w.name, action=action) }}" class="inline-actions"{% if action == 'sleep' and w.players %} data-confirm="{{ t('a_sleep_confirm', n=w.players, world=w.title) }}"{% endif %}>
         <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small" type="submit">{{ t('a_' + action) }}<span class="visually-hidden"> {{ w.title }}</span></button></form>
     {% endfor %}
+      <a class="btn small" href="{{ url_for('web.world_settings', world=w.name) }}">{{ t('ws_open') }}<span class="visually-hidden"> {{ w.title }}</span></a>
     </div>
+    <h3 class="owners-h" id="w-{{ w.name }}-owners">{{ t('a_ws_owners') }}</h3>
+    {% if owners[w.name] %}
+    <ul class="owners" aria-labelledby="w-{{ w.name }}-owners">
+      {% for o in owners[w.name] %}{% set oname = o.name or ('#%d' % o.person_id) %}
+      <li><a href="{{ url_for('admin.person', pid=o.person_id) }}">{{ oname }}</a>
+        <form method="post" action="{{ url_for('admin.world_owner_remove', world=w.name, pid=o.person_id) }}" class="inline-actions" data-confirm="{{ t('a_ws_remove_confirm', name=oname, world=w.title) }}">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small" type="submit" aria-label="{{ t('a_ws_remove', name=oname) }} ({{ w.title }})">&times;</button></form></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="muted small">{{ t('a_ws_owners_none') }}</p>{% endif %}
+    {% if people %}
+    <form class="form" method="post" action="{{ url_for('admin.world_owner_add', world=w.name) }}">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label for="own-{{ w.name }}">{{ t('a_ws_add_owner', world=w.title) }}</label>
+      <div class="inline-row">
+        <select id="own-{{ w.name }}" name="person">
+          {% for p in people %}<option value="{{ p.id }}">{{ p.name or ('#%d' % p.id) }}</option>{% endfor %}
+        </select>
+        <button class="btn small" type="submit">{{ t('a_ws_add') }}<span class="visually-hidden"> ({{ w.title }})</span></button>
+      </div>
+    </form>
+    {% endif %}
   </li>
 {% endfor %}
 </ul>

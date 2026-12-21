@@ -81,6 +81,37 @@ def seed():
             c.execute("""INSERT INTO console_lines (at, source, kind, level, name, text)
                          VALUES (now() - make_interval(secs => %s), %s, %s, %s, %s, %s)""",
                       ((len(lines) - i) * 7, src, kind, level, name, text))
+        # world settings: Marco and the admin look after tbilisi; one change waiting, one kept, one refused; a lock
+        c.execute("INSERT INTO world_owners (world, person_id, added_by) VALUES ('tbilisi', 1, 3), ('tbilisi', 3, 3)")
+        c.execute("INSERT INTO world_setting_locks (world, setting, locked_by) VALUES ('tbilisi', 'pvp', 3)")
+        c.execute("""INSERT INTO world_setting_changes (world, setting, value, status, reason, commit_sha, requested_by,
+                                                        requested_at, closed_at) VALUES
+                     ('tbilisi', 'keep_inventory', 'true', 'committed', NULL, '0123456', 1,
+                      now() - interval '2 hours', now() - interval '110 minutes'),
+                     ('tbilisi', 'channel', '"pinned"', 'rejected', 'Paper has no stable build of 26.3 yet', NULL, 1,
+                      now() - interval '1 hour', now() - interval '50 minutes'),
+                     ('tbilisi', 'difficulty', '"normal"', 'pending', NULL, NULL, 1, now() - interval '3 minutes', NULL)""")
+
+
+def world_settings_file():
+    """A file as ferraglia writes it (tools/minecraft_world_settings.py export), fresh at every start."""
+    from datetime import datetime, timezone
+    values = {"piston_duplication": True, "difficulty": "hard", "keep_inventory": True, "pvp": True,
+              "channel": "latest-stable"}
+    path = os.path.join(HERE, "world-settings.json")
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump({"generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(), "machine": "prod",
+                   "commit": "0123456", "game": True, "anchor": "26.3",
+                   "whitelist": {"piston_duplication": {"type": "bool"},
+                                 "difficulty": {"type": "choice", "values": ["peaceful", "easy", "normal", "hard"]},
+                                 "keep_inventory": {"type": "bool"}, "pvp": {"type": "bool"},
+                                 "channel": {"type": "choice", "values": ["latest-stable", "pinned"]}},
+                   "worlds": {"tbilisi": {"values": values, "applied": dict(values, keep_inventory=False),
+                                          "channel": "latest-stable", "version": None},
+                              "skyblock": {"values": {"piston_duplication": False},
+                                           "applied": {"piston_duplication": False}, "channel": "latest-stable",
+                                           "version": None}}}, f)
+    return path
 
 
 def main():
@@ -97,6 +128,7 @@ def main():
         "MC_ADMIN_EMAILS": "raoul@example.invalid", "MC_ENV_LABEL": "",
         "MC_VERSIONS_FILE": os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                          "versions_sample.json"),
+        "MC_WORLD_SETTINGS_FILE": world_settings_file(),
         "DB_HOST": DB["host"], "DB_PORT": str(DB["port"]), "DB_NAME": DB["dbname"], "DB_USER": DB["user"],
         "DB_PASSWORD": DB["password"],
     }
@@ -109,7 +141,10 @@ def main():
         "signed_in": ["/account", "/account?name=Newbie_1", "/admin/", "/admin/requests", "/admin/people",
                       "/admin/people/1", "/admin/people/1/merge?into=2", "/admin/worlds", "/admin/online",
                       "/admin/security", "/admin/console", "/admin/versions", "/admin/log", "/admin/approvers", "/admin/people/3",
-                      "/account/bedrock/8/link?java=6"],
+                      "/account/bedrock/8/link?java=6", "/worlds/tbilisi/settings", "/worlds/skyblock/settings",
+                      "/worlds/beirut/settings"],
+        # also at 320 px (the narrowest phone): no horizontal scroll
+        "narrow": ["/", "/account", "/admin/worlds", "/worlds/tbilisi/settings"],
         # signed in, the game link shows the form (offline: password fields)
         "link": "/c/" + game.make_link_token(LINK_KEY, "Newbie_2", False),
         # the end-to-end flow (flow.mjs): one fresh game link per browser and account type
