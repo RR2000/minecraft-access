@@ -1,0 +1,527 @@
+{
+ "_comment": "A whitelist and two worlds as ferraglia's tools/minecraft_world_settings.py export writes them (from stacks/minecraft/world-settings.json of ferraglia, 21/12/2026), for the tests and the accessibility check. generated_at is set by who loads it.",
+ "generated_at": null,
+ "machine": "prod",
+ "commit": "0123456",
+ "game": true,
+ "anchor": "26.3",
+ "whitelist": {
+  "difficulty": {
+   "type": "choice",
+   "values": [
+    "peaceful",
+    "easy",
+    "normal",
+    "hard"
+   ],
+   "default": "easy",
+   "group": "gameplay"
+  },
+  "allow_flight": {
+   "type": "bool",
+   "default": false,
+   "group": "gameplay"
+  },
+  "spawn_protection": {
+   "type": "int",
+   "min": 0,
+   "max": 64,
+   "default": 16,
+   "group": "gameplay"
+  },
+  "keep_inventory": {
+   "type": "bool",
+   "default": false,
+   "group": "players"
+  },
+  "pvp": {
+   "type": "bool",
+   "default": true,
+   "group": "players"
+  },
+  "natural_health_regeneration": {
+   "type": "bool",
+   "default": true,
+   "group": "players"
+  },
+  "immediate_respawn": {
+   "type": "bool",
+   "default": false,
+   "group": "players"
+  },
+  "fall_damage": {
+   "type": "bool",
+   "default": true,
+   "group": "players"
+  },
+  "fire_damage": {
+   "type": "bool",
+   "default": true,
+   "group": "players"
+  },
+  "drowning_damage": {
+   "type": "bool",
+   "default": true,
+   "group": "players"
+  },
+  "freeze_damage": {
+   "type": "bool",
+   "default": true,
+   "group": "players"
+  },
+  "respawn_radius": {
+   "type": "int",
+   "min": 0,
+   "max": 32,
+   "default": 10,
+   "group": "players"
+  },
+  "ender_pearls_vanish_on_death": {
+   "type": "bool",
+   "default": true,
+   "group": "players"
+  },
+  "players_sleeping_percentage": {
+   "type": "int",
+   "min": 0,
+   "max": 100,
+   "default": 100,
+   "group": "players"
+  },
+  "locator_bar": {
+   "type": "bool",
+   "default": true,
+   "group": "players"
+  },
+  "limited_crafting": {
+   "type": "bool",
+   "default": false,
+   "group": "players"
+  },
+  "reduced_debug_info": {
+   "type": "bool",
+   "default": false,
+   "group": "players"
+  },
+  "show_death_messages": {
+   "type": "bool",
+   "default": true,
+   "group": "players"
+  },
+  "show_advancement_messages": {
+   "type": "bool",
+   "default": true,
+   "group": "players"
+  },
+  "global_sound_events": {
+   "type": "bool",
+   "default": true,
+   "group": "players"
+  },
+  "spawn_mobs": {
+   "type": "bool",
+   "default": true,
+   "group": "mobs"
+  },
+  "spawn_monsters": {
+   "type": "bool",
+   "default": true,
+   "group": "mobs"
+  },
+  "spawn_phantoms": {
+   "type": "bool",
+   "default": true,
+   "group": "mobs"
+  },
+  "spawn_patrols": {
+   "type": "bool",
+   "default": true,
+   "group": "mobs"
+  },
+  "raids": {
+   "type": "bool",
+   "default": true,
+   "group": "mobs"
+  },
+  "spawn_wandering_traders": {
+   "type": "bool",
+   "default": true,
+   "group": "mobs"
+  },
+  "spawn_wardens": {
+   "type": "bool",
+   "default": true,
+   "group": "mobs"
+  },
+  "mob_griefing": {
+   "type": "bool",
+   "default": true,
+   "group": "mobs"
+  },
+  "mob_drops": {
+   "type": "bool",
+   "default": true,
+   "group": "mobs"
+  },
+  "universal_anger": {
+   "type": "bool",
+   "default": false,
+   "group": "mobs"
+  },
+  "forgive_dead_players": {
+   "type": "bool",
+   "default": true,
+   "group": "mobs"
+  },
+  "spawner_blocks_work": {
+   "type": "bool",
+   "default": true,
+   "group": "mobs"
+  },
+  "max_entity_cramming": {
+   "type": "int",
+   "min": 1,
+   "max": 64,
+   "default": 24,
+   "group": "mobs"
+  },
+  "advance_time": {
+   "type": "bool",
+   "default": true,
+   "group": "world"
+  },
+  "advance_weather": {
+   "type": "bool",
+   "default": true,
+   "group": "world"
+  },
+  "random_tick_speed": {
+   "type": "int",
+   "min": 0,
+   "max": 10,
+   "default": 3,
+   "group": "world"
+  },
+  "fire_spread_radius_around_player": {
+   "type": "int",
+   "min": 0,
+   "max": 128,
+   "default": 128,
+   "group": "world"
+  },
+  "spread_vines": {
+   "type": "bool",
+   "default": true,
+   "group": "world"
+  },
+  "water_source_conversion": {
+   "type": "bool",
+   "default": true,
+   "group": "world"
+  },
+  "lava_source_conversion": {
+   "type": "bool",
+   "default": false,
+   "group": "world"
+  },
+  "max_snow_accumulation_height": {
+   "type": "int",
+   "min": 0,
+   "max": 8,
+   "default": 1,
+   "group": "world"
+  },
+  "block_drops": {
+   "type": "bool",
+   "default": true,
+   "group": "world"
+  },
+  "entity_drops": {
+   "type": "bool",
+   "default": true,
+   "group": "world"
+  },
+  "tnt_explodes": {
+   "type": "bool",
+   "default": true,
+   "group": "world"
+  },
+  "projectiles_can_break_blocks": {
+   "type": "bool",
+   "default": true,
+   "group": "world"
+  },
+  "block_explosion_drop_decay": {
+   "type": "bool",
+   "default": true,
+   "group": "world"
+  },
+  "mob_explosion_drop_decay": {
+   "type": "bool",
+   "default": true,
+   "group": "world"
+  },
+  "tnt_explosion_drop_decay": {
+   "type": "bool",
+   "default": false,
+   "group": "world"
+  },
+  "allow_entering_nether_using_portals": {
+   "type": "bool",
+   "default": true,
+   "group": "world"
+  },
+  "players_nether_portal_default_delay": {
+   "type": "int",
+   "min": 0,
+   "max": 400,
+   "default": 80,
+   "group": "world"
+  },
+  "piston_duplication": {
+   "type": "bool",
+   "default": false,
+   "group": "redstone",
+   "risk": true
+  },
+  "permanent_block_break": {
+   "type": "bool",
+   "default": false,
+   "group": "redstone",
+   "risk": true
+  },
+  "headless_pistons": {
+   "type": "bool",
+   "default": false,
+   "group": "redstone",
+   "risk": true
+  },
+  "unsafe_end_portal_teleportation": {
+   "type": "bool",
+   "default": false,
+   "group": "redstone",
+   "risk": true
+  },
+  "tripwire_duplication": {
+   "type": "bool",
+   "default": false,
+   "group": "redstone",
+   "risk": true
+  },
+  "channel": {
+   "type": "choice",
+   "values": [
+    "latest-stable",
+    "pinned"
+   ],
+   "default": "latest-stable",
+   "group": "version"
+  }
+ },
+ "worlds": {
+  "tbilisi": {
+   "values": {
+    "difficulty": "hard",
+    "allow_flight": null,
+    "spawn_protection": null,
+    "keep_inventory": false,
+    "pvp": true,
+    "natural_health_regeneration": null,
+    "immediate_respawn": null,
+    "fall_damage": null,
+    "fire_damage": null,
+    "drowning_damage": null,
+    "freeze_damage": null,
+    "respawn_radius": null,
+    "ender_pearls_vanish_on_death": null,
+    "players_sleeping_percentage": null,
+    "locator_bar": null,
+    "limited_crafting": null,
+    "reduced_debug_info": null,
+    "show_death_messages": null,
+    "show_advancement_messages": null,
+    "global_sound_events": null,
+    "spawn_mobs": null,
+    "spawn_monsters": null,
+    "spawn_phantoms": null,
+    "spawn_patrols": null,
+    "raids": null,
+    "spawn_wandering_traders": null,
+    "spawn_wardens": null,
+    "mob_griefing": null,
+    "mob_drops": null,
+    "universal_anger": null,
+    "forgive_dead_players": null,
+    "spawner_blocks_work": null,
+    "max_entity_cramming": null,
+    "advance_time": null,
+    "advance_weather": null,
+    "random_tick_speed": null,
+    "fire_spread_radius_around_player": null,
+    "spread_vines": null,
+    "water_source_conversion": null,
+    "lava_source_conversion": null,
+    "max_snow_accumulation_height": null,
+    "block_drops": null,
+    "entity_drops": null,
+    "tnt_explodes": null,
+    "projectiles_can_break_blocks": null,
+    "block_explosion_drop_decay": null,
+    "mob_explosion_drop_decay": null,
+    "tnt_explosion_drop_decay": null,
+    "allow_entering_nether_using_portals": null,
+    "players_nether_portal_default_delay": null,
+    "piston_duplication": true,
+    "permanent_block_break": true,
+    "headless_pistons": false,
+    "unsafe_end_portal_teleportation": false,
+    "tripwire_duplication": false,
+    "channel": "latest-stable"
+   },
+   "applied": {
+    "difficulty": "hard",
+    "allow_flight": null,
+    "spawn_protection": null,
+    "keep_inventory": false,
+    "pvp": true,
+    "natural_health_regeneration": null,
+    "immediate_respawn": null,
+    "fall_damage": null,
+    "fire_damage": null,
+    "drowning_damage": null,
+    "freeze_damage": null,
+    "respawn_radius": null,
+    "ender_pearls_vanish_on_death": null,
+    "players_sleeping_percentage": null,
+    "locator_bar": null,
+    "limited_crafting": null,
+    "reduced_debug_info": null,
+    "show_death_messages": null,
+    "show_advancement_messages": null,
+    "global_sound_events": null,
+    "spawn_mobs": null,
+    "spawn_monsters": null,
+    "spawn_phantoms": null,
+    "spawn_patrols": null,
+    "raids": null,
+    "spawn_wandering_traders": null,
+    "spawn_wardens": null,
+    "mob_griefing": null,
+    "mob_drops": null,
+    "universal_anger": null,
+    "forgive_dead_players": null,
+    "spawner_blocks_work": null,
+    "max_entity_cramming": null,
+    "advance_time": null,
+    "advance_weather": null,
+    "random_tick_speed": null,
+    "fire_spread_radius_around_player": null,
+    "spread_vines": null,
+    "water_source_conversion": null,
+    "lava_source_conversion": null,
+    "max_snow_accumulation_height": null,
+    "block_drops": null,
+    "entity_drops": null,
+    "tnt_explodes": null,
+    "projectiles_can_break_blocks": null,
+    "block_explosion_drop_decay": null,
+    "mob_explosion_drop_decay": null,
+    "tnt_explosion_drop_decay": null,
+    "allow_entering_nether_using_portals": null,
+    "players_nether_portal_default_delay": null,
+    "piston_duplication": true,
+    "permanent_block_break": true,
+    "headless_pistons": false,
+    "unsafe_end_portal_teleportation": false,
+    "tripwire_duplication": false,
+    "channel": "latest-stable"
+   },
+   "channel": "latest-stable",
+   "version": null,
+   "live": {
+    "difficulty": "hard",
+    "allow_flight": false,
+    "spawn_protection": 16,
+    "keep_inventory": false,
+    "pvp": true,
+    "natural_health_regeneration": true,
+    "immediate_respawn": false,
+    "fall_damage": true,
+    "fire_damage": true,
+    "drowning_damage": true,
+    "freeze_damage": true,
+    "respawn_radius": 10,
+    "ender_pearls_vanish_on_death": true,
+    "players_sleeping_percentage": 100,
+    "locator_bar": true,
+    "limited_crafting": false,
+    "reduced_debug_info": false,
+    "show_death_messages": true,
+    "show_advancement_messages": true,
+    "global_sound_events": true,
+    "spawn_mobs": true,
+    "spawn_monsters": true,
+    "spawn_phantoms": true,
+    "spawn_patrols": true,
+    "raids": true,
+    "spawn_wandering_traders": true,
+    "spawn_wardens": true,
+    "mob_griefing": true,
+    "mob_drops": true,
+    "universal_anger": false,
+    "forgive_dead_players": true,
+    "spawner_blocks_work": true,
+    "max_entity_cramming": 24,
+    "advance_time": true,
+    "advance_weather": true,
+    "random_tick_speed": 3,
+    "fire_spread_radius_around_player": 128,
+    "spread_vines": true,
+    "water_source_conversion": true,
+    "lava_source_conversion": false,
+    "max_snow_accumulation_height": 1,
+    "block_drops": true,
+    "entity_drops": true,
+    "tnt_explodes": true,
+    "projectiles_can_break_blocks": true,
+    "block_explosion_drop_decay": true,
+    "mob_explosion_drop_decay": true,
+    "tnt_explosion_drop_decay": false,
+    "allow_entering_nether_using_portals": true,
+    "players_nether_portal_default_delay": 80,
+    "piston_duplication": true,
+    "permanent_block_break": true,
+    "headless_pistons": false,
+    "unsafe_end_portal_teleportation": false,
+    "tripwire_duplication": false
+   }
+  },
+  "skyblock": {
+   "values": {
+    "allow_flight": null,
+    "piston_duplication": false,
+    "permanent_block_break": false,
+    "headless_pistons": false,
+    "unsafe_end_portal_teleportation": false,
+    "tripwire_duplication": false
+   },
+   "applied": {
+    "allow_flight": null,
+    "piston_duplication": false,
+    "permanent_block_break": false,
+    "headless_pistons": false,
+    "unsafe_end_portal_teleportation": false,
+    "tripwire_duplication": false
+   },
+   "channel": "pinned",
+   "version": "26.3",
+   "live": {
+    "piston_duplication": false,
+    "permanent_block_break": false,
+    "headless_pistons": false,
+    "unsafe_end_portal_teleportation": false,
+    "tripwire_duplication": false
+   }
+  }
+ }
+}

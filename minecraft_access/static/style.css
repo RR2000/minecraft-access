@@ -305,6 +305,20 @@ body:has(.console-page) { container-type: inline-size; }
 .setting .form .targets { margin-top: .4rem; }
 .setting form.lock { margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--border); }
 .setting form.lock .hint { margin: .3rem 0 0; }
+/* many settings: a list of the groups, then one folding section per group (closed ones keep the page short) */
+.settings-nav ul { list-style: none; padding: 0; margin: .4rem 0 1rem; display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+.settings-nav li { min-height: 2.25rem; display: inline-flex; align-items: center; gap: .3rem; }
+.settings-group { border-top: 1px solid var(--border); padding: .3rem 0 .6rem; }
+.settings-group > summary { color: var(--fg); padding: .6rem 0; min-height: 2.75rem; }
+.settings-group > summary .settings-group-h { display: inline; margin: 0 .5rem 0 0; }
+.settings-group > summary .muted { font-weight: 400; }
+.settings-group > .hint { margin: 0 0 .6rem; }
+.setting .alert.small { font-weight: 400; margin-top: .5rem; }
+.setting-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .4rem 1rem; }
+.setting-form .targets { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
+.setting-form .field { margin: .4rem 0 0; }
+.setting-form .field label { display: block; }
+.form.setting-form .field input[type='number'][name='value'] { width: 8rem; max-width: 100%; }
 .owners { list-style: none; padding: 0; margin: .4rem 0 0; display: flex; flex-wrap: wrap; gap: .3rem .6rem; }
 .owners li { display: inline-flex; align-items: center; gap: .3rem; }
 .owners-h { margin-top: .9rem; font-size: .95rem; }
