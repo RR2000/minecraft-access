@@ -11,8 +11,17 @@ run by its scheduled workflow minecraft-world-settings through the maintenance k
         what ferraglia did with them ({"test", "commit", "results": [{"id", "result", "reason"}]})
 
 What the page shows as the value of a setting, and whether the world already has it, comes from ferraglia's file
-(MC_WORLD_SETTINGS_FILE, next to versions.json in the read-only folder): whitelist, values, what each world got at its
-last start ("applied"), "game": false on develop (no world there, the test site)."""
+(MC_WORLD_SETTINGS_FILE, next to versions.json in the read-only folder): whitelist (type, bounds, default, group,
+risk), values (null: the world keeps its own value, never changed from here), what each world got at its last start
+("applied"), what it has in its files now ("live", prod), "game": false on develop (no world there, the test site).
+Settings of a type or group this app does not know are skipped or shown under "Other": ferraglia may add settings
+before the app has their texts.
+
+The admin also has two host commands for the owners (ferraglia's maintenance minecraft-world-owner), the person given
+on stdin (a name or a Minecraft name, never on a command line), names only in the output:
+
+    docker exec -i <minecraft_web> flask --app minecraft_access.wsgi world-settings owner find|add WORLD < PERSON
+        find: the people who match; add: makes the person an owner of WORLD only when exactly one person matches"""
 import json
 import re
 import sys
@@ -29,9 +38,14 @@ from .views import WORLDS, bp as web_bp
 
 STALE_AFTER = timedelta(hours=2)        # the workflow writes the file every 10 minutes
 SETTING_RE = re.compile(r"^[a-z_]{1,40}$")
+INT_RE = re.compile(r"^-?[0-9]{1,6}$")
+GROUPS = ("gameplay", "players", "mobs", "world", "redstone", "version")
+# ferraglia's files before the groups (minecraft-access#15, first version): the group of the first five settings
+OLD_GROUPS = {"difficulty": "gameplay", "keep_inventory": "players", "pvp": "players", "piston_duplication": "redstone",
+              "channel": "version"}
 COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
 RESULTS = {"committed", "unchanged", "checked", "rejected"}
-PILL = {"applied": "online", "waiting": "starting", "requested": "requested", "test": "asleep"}
+PILL = {"applied": "online", "waiting": "starting", "requested": "requested", "test": "asleep", "own": "asleep"}
 TITLES = {w["name"]: w["title"] for w in WORLDS}
 
 
@@ -57,28 +71,54 @@ def key(value):
     return ("on" if value else "off") if isinstance(value, bool) else str(value)
 
 
+def is_int(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def fits(spec, value):
+    """A value this setting can take (type, choices, bounds)."""
+    if spec["type"] == "int":
+        return is_int(value) and spec["min"] <= value <= spec["max"]
+    return any(value == c and type(value) is type(c) for c in spec["choices"])
+
+
 def specs(d, world):
-    """The settings the owners of `world` manage, in the whitelist's order: [{"name", "choices", "value"}], or None
-    when the file does not know the world."""
+    """The settings the owners of `world` manage, in the whitelist's order: [{"name", "type", "choices", "min", "max",
+    "value", "default", "live", "group", "risk"}], or None when the file does not know the world. value None: the
+    world keeps its own (live: what its files say, prod only)."""
     w = (d or {}).get("worlds", {}).get(world) if d else None
     if not isinstance(w, dict) or not isinstance(w.get("values"), dict):
         return None
+    live = w.get("live") if isinstance(w.get("live"), dict) else {}
     out = []
     for name, spec in d["whitelist"].items():
         if not SETTING_RE.match(name) or not isinstance(spec, dict) or name not in w["values"]:
             continue
-        if spec.get("type") == "bool":
-            choices = [True, False]
-        elif spec.get("type") == "choice":
-            choices = [v for v in spec.get("values") or [] if isinstance(v, str)]
+        s = {"name": name, "type": spec.get("type"), "choices": None, "min": None, "max": None}
+        if s["type"] == "bool":
+            s["choices"] = [True, False]
+        elif s["type"] == "choice":
+            s["choices"] = [v for v in spec.get("values") or [] if isinstance(v, str)]
+        elif s["type"] == "int" and is_int(spec.get("min")) and is_int(spec.get("max")) and spec["min"] <= spec["max"]:
+            s["min"], s["max"] = spec["min"], spec["max"]
         else:
             continue
-        out.append({"name": name, "choices": choices, "value": w["values"][name]})
+        value = w["values"][name]
+        s["value"] = value if value is not None and fits(s, value) else None
+        s["default"] = spec.get("default") if fits(s, spec.get("default")) else None
+        s["live"] = live.get(name) if fits(s, live.get(name)) else None
+        group = spec.get("group")
+        s["group"] = group if group in GROUPS else OLD_GROUPS.get(name, "other") if group is None else "other"
+        s["risk"] = spec.get("risk") is True
+        out.append(s)
     return out
 
 
 def parse(spec, raw):
-    """The value of a form field for this setting, or None when it is not one of its choices."""
+    """The value of a form field for this setting, or None when it is not one it can take."""
+    if spec["type"] == "int":
+        raw = (raw or "").strip()
+        return int(raw) if INT_RE.match(raw) and fits(spec, int(raw)) else None
     for c in spec["choices"]:
         if key(c) == raw:
             return c
@@ -139,29 +179,60 @@ def rows_for(d, world):
             WHERE world = %s AND status = 'committed' ORDER BY setting, closed_at DESC""", (world,))}
     locked = locks(world)
     t = g.t
+    values = t["ws_values"]
+
+    def label(v):
+        return values.get(key(v), key(v))
     out = []
     for spec in s:
         name, value, newer = spec["name"], spec["value"], False
         c = fresh.get(name)
-        if c and generated and c["closed_at"] > generated and c["value"] in spec["choices"]:
+        if c and generated and c["closed_at"] > generated and fits(spec, c["value"]):
             value, newer = c["value"], True
+        own = value is None             # never changed from here: the world keeps its own value
+        shown = value if not own else spec["live"] if spec["live"] is not None else spec["default"]
         p = pending.get(name)
         if p:
             state = "requested"
         elif not game:
             state = "test"
+        elif own:
+            state = "own"
         elif not newer and applied is not None and applied.get(name) == value:
             state = "applied"
         else:
             state = "waiting"
-        values = t["ws_values"]
-        out.append({"name": name, "label": t["ws_settings"].get(name, name),
-                    "hint": t["ws_setting_hint"].get(name, ""), "value": value,
-                    "value_label": values.get(key(value), key(value)), "state": state, "pill": PILL[state],
-                    "pending": p, "pending_label": values.get(key(p["value"]), key(p["value"])) if p else None,
-                    "selected": key(p["value"] if p else value), "locked": name in locked,
-                    "can_change": is_admin() or name not in locked,
-                    "choices": [{"key": key(v), "label": values.get(key(v), key(v))} for v in spec["choices"]]})
+        out.append({"name": name, "label": t["ws_settings"].get(name, name.replace("_", " ").capitalize()),
+                    "hint": t["ws_setting_hint"].get(name, ""), "risk": t["ws_setting_risk"].get(name, "")
+                    if spec["risk"] or name in t["ws_setting_risk"] else "", "group": spec["group"],
+                    "type": spec["type"], "min": spec["min"], "max": spec["max"], "value": shown, "own": own,
+                    "known": shown is not None, "value_label": label(shown) if shown is not None else "",
+                    "default": spec["default"],
+                    "default_label": label(spec["default"]) if spec["default"] is not None else "",
+                    "is_default": shown is not None and shown == spec["default"], "state": state,
+                    "pill": PILL[state], "pending": p, "pending_label": label(p["value"]) if p else None,
+                    "selected": key(p["value"] if p else shown) if (p or shown is not None) else "",
+                    "locked": name in locked, "can_change": is_admin() or name not in locked,
+                    "choices": [{"key": key(v), "label": label(v)} for v in spec["choices"] or []]})
+    return out
+
+
+def grouped(rows, open_setting=None):
+    """The rows in the groups of the page (GROUPS, then "other"), with which group starts open: the one of the setting
+    just saved, every group with a change waiting, the first one; all of them when there are only a few settings or
+    with ?open=all."""
+    t = g.t
+    out = []
+    for name in GROUPS + ("other",):
+        mine = [r for r in rows if r["group"] == name]
+        if not mine:
+            continue
+        out.append({"name": name, "label": t["ws_groups"].get(name, name), "intro": t["ws_group_intro"].get(name, ""),
+                    "rows": mine, "changed": sum(1 for r in mine if r["known"] and not r["is_default"]),
+                    "open": len(rows) <= 8 or open_setting == "all"
+                    or any(r["pending"] or r["name"] == open_setting for r in mine)})
+    if out and not any(x["open"] for x in out):
+        out[0]["open"] = True
     return out
 
 
@@ -181,7 +252,9 @@ def world_settings(world):
     generated = parse_time(d.get("generated_at")) if d else None
     stale = d is not None and (generated is None or datetime.now(timezone.utc) - generated > STALE_AFTER)
     values = g.t["ws_values"]
-    return render_template("world_settings.html", w=w, rows=rows_for(d, world) if d else None, generated=generated,
+    rows = rows_for(d, world) if d else None
+    return render_template("world_settings.html", w=w, rows=rows, generated=generated,
+                           groups=grouped(rows, request.args.get("open")) if rows else [],
                            stale=stale, test=d is not None and d.get("game") is not True,
                            owners=[o["name"] or f"#{o['person_id']}" for o in owners(world)],
                            history=history(world), label=lambda v: values.get(key(v), key(v)), admin=is_admin())
@@ -194,7 +267,8 @@ def world_setting_change(world, setting):
     if not may_manage(world):
         abort(404)
     limit("world_settings", 30, 600)
-    back = redirect(url_for("web.world_settings", world=world) + f"#s-{setting}")
+    back = redirect(url_for("web.world_settings", world=world, open=setting if SETTING_RE.match(setting) else None)
+                    + f"#s-{setting}")
     d = data()
     spec = next((s for s in specs(d, world) or [] if s["name"] == setting), None) if d else None
     if spec is None:
@@ -251,7 +325,7 @@ def world_setting_cancel(world, cid):
             abort(400)
         db.event(cur, "world_setting_withdrawn", g.user["id"], None, world=world, setting=row["setting"], change=cid)
     flash("f_ws_withdrawn")
-    return redirect(url_for("web.world_settings", world=world) + f"#s-{row['setting']}")
+    return redirect(url_for("web.world_settings", world=world, open=row["setting"]) + f"#s-{row['setting']}")
 
 
 # ------------------------------------------------------------------------------------------- panel (admin)
@@ -275,7 +349,7 @@ def world_setting_lock(world, setting, action):
             cur.execute("DELETE FROM world_setting_locks WHERE world = %s AND setting = %s", (world, setting))
         db.event(cur, "world_setting_" + action, g.user["id"], None, world=world, setting=setting)
     flash("f_ws_lock_done" if action == "lock" else "f_ws_unlock_done")
-    return redirect(url_for("web.world_settings", world=world) + f"#s-{setting}")
+    return redirect(url_for("web.world_settings", world=world, open=setting) + f"#s-{setting}")
 
 
 @admin_bp.post("/world-owners/<world>")
@@ -389,6 +463,45 @@ def report(doc):
     return counts
 
 
+# ------------------------------------------------------------------------------------------- owners from the host
+def find_people(query, world):
+    """People who match `query` (2-64 characters, any case): a word of their name (Zitadel) or one of their Minecraft
+    names (active, reserved or requested; Bedrock's leading dot ignored) starting with it. Each with their Minecraft
+    names and whether one of them played on `world` lately (online there now, or a join, switch or chat line of the
+    world in the console, kept 3 days)."""
+    q = (query or "").strip().lower()
+    if not 2 <= len(q) <= 64 or "\n" in q:
+        raise ValueError("the person: 2 to 64 characters on one line")
+    rows = db.all_rows("""SELECT p.id, p.name, array_remove(array_agg(n.name ORDER BY n.name), NULL) AS names
+                            FROM people p LEFT JOIN names n ON n.person_id = p.id
+                                                          AND n.status IN ('active', 'reserved', 'requested')
+                           GROUP BY p.id ORDER BY p.id""")
+    seen = {r["name"].lower() for r in db.all_rows(
+        """SELECT name FROM online WHERE world = %s
+           UNION SELECT name FROM console_lines WHERE source = %s AND name IS NOT NULL
+                                                  AND kind IN ('join', 'switch', 'chat')""", (world, world))}
+    out = []
+    for r in rows:
+        full = (r["name"] or "").lower()
+        words = [x for x in re.split(r"[\s._-]+", full) if x]
+        game = [n.lower().lstrip(".") for n in r["names"]]
+        if full.startswith(q) or any(x.startswith(q) for x in words) or any(n.startswith(q) for n in game):
+            out.append({"id": r["id"], "name": r["name"] or f"#{r['id']}", "names": list(r["names"]),
+                        "played": any(n.lower() in seen for n in r["names"])})
+    return out
+
+
+def add_owner(world, person_id):
+    """Owner from the host (the admin's maintenance command): True when added, False when already an owner."""
+    with db.tx() as cur:
+        cur.execute("""INSERT INTO world_owners (world, person_id, added_by) VALUES (%s, %s, NULL)
+                       ON CONFLICT DO NOTHING RETURNING person_id""", (world, person_id))
+        added = cur.fetchone() is not None
+        if added:
+            db.event(cur, "world_owner_added", None, None, world=world, person=person_id, by="host")
+    return added
+
+
 def register(app):
     @app.cli.group("world-settings")
     def group():
@@ -410,3 +523,28 @@ def register(app):
         except ValueError as e:
             raise click.ClickException(str(e) or "not JSON") from None
         click.echo("WORLD_SETTINGS " + " ".join(f"{k}={v}" for k, v in counts.items()))
+
+    @group.command("owner")
+    @click.argument("action", type=click.Choice(["find", "add"]))
+    @click.argument("world")
+    def owner_cmd(action, world):
+        """The person on stdin (a name or a Minecraft name). find: who matches; add: makes them an owner of WORLD, only
+        when exactly one person matches (otherwise nothing changes). Names only, never e-mails."""
+        if world not in TITLES:
+            raise click.ClickException(f"unknown world {world!r}")
+        try:
+            found = find_people(sys.stdin.read(200), world)
+        except ValueError as e:
+            raise click.ClickException(str(e)) from None
+        current = {o["person_id"] for o in owners(world)}
+        click.echo(f"OWNER world={world} matches={len(found)} owners_now={len(current)}")
+        for f in found:
+            names = ", ".join(f["names"]) or "none"
+            click.echo(f"  {f['name']} (Minecraft: {names}){'; played on ' + world if f['played'] else ''}"
+                       f"{'; already an owner' if f['id'] in current else ''}")
+        if action == "find":
+            return
+        if len(found) != 1:
+            raise click.ClickException(f"{len(found)} people match: nothing changed (one clear match needed)")
+        added = add_owner(world, found[0]["id"])
+        click.echo(f"OWNER {'added' if added else 'already'}: {found[0]['name']} is an owner of {world}")

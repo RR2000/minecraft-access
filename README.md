@@ -111,10 +111,20 @@ The players of a world look after it (#15, decided by Raoul on 21/12/2026). In t
 the **owners** of each world: none by default, any number of people. Owners see a *Settings* page for their worlds
 (`/worlds/<world>/settings`, linked from *My Minecraft accounts*); the admin sees it for every world.
 
-- **What.** Only the settings ferraglia allows (its whitelist, `stacks/minecraft/world-settings.json`): piston
-  duplication, difficulty, keep inventory, PvP and the Minecraft version (follow the newest stable one, or stay on this
-  one; not for Skyblock). Plugins, pinned versions and memory stay with the admin. The page shows exactly the settings
-  the file lists for the world, in plain words.
+- **What.** Only the settings ferraglia allows (its whitelist, `stacks/minecraft/world-settings.json`, 56 since
+  21/12/2026): difficulty, flying allowed, spawn protection; the game rules of Minecraft 26.x that cannot hurt the
+  server (players, mobs, world and blocks; numbers within bounds, e.g. random tick speed 0-10); Paper's exploits
+  (piston duplication, breaking bedrock and other permanent blocks, headless pistons, End portal and tripwire
+  duplication), each with a warning; the Minecraft version (not for Skyblock, where BentoBox decides). Plugins,
+  memory, pinned versions, view distance, max players, gamemode, command blocks and security stay with the admin
+  (ferraglia's README, "World settings"). The page shows exactly the settings the file lists for the world, in plain
+  words, grouped (*Gameplay*, *Players*, *Mobs*, *World and blocks*, *Redstone and exploits*, *Version*; one folding
+  section each, a list of the groups on top, `?open=all` opens all of them), each with its default. Settings of a type
+  the app does not know are skipped; a group it does not know shows under *Other*, a setting without texts with its
+  name: ferraglia can add settings before the app has words for them.
+- **The world's own value.** A setting nobody changed from the page is `null` in ferraglia's file: the world keeps
+  what it has, ferraglia writes nothing. The page shows it as *World's own*, with the value read from the world's files
+  on prod (`live`) or the default.
 - **Locks.** The admin can lock any setting of any world: owners still see it, only the admin changes it; a change of
   an owner still waiting is withdrawn.
 - **The app never touches the game.** A change is a row of `world_setting_changes` (`pending`, one per world and
@@ -134,6 +144,11 @@ the **owners** of each world: none by default, any number of people. Owners see 
   of ferraglia (`world_setting_committed`, `_checked`, `_rejected`).
 - Merging two people moves the worlds and the changes too. The home page reads the difficulty of each world from the
   same file.
+- **Owners from the host.** `flask world-settings owner find|add <world>` with the person on stdin (a word of the name
+  or the start of a Minecraft name, any case): `find` lists who matches (names, Minecraft names, whether they played on
+  the world lately), `add` makes the person an owner only when exactly one person matches, otherwise nothing changes.
+  ferraglia runs it as the maintenance command `minecraft-world-owner` (the person as a workflow input, never on a
+  command line). Names only in the output, never e-mails.
 
 ## Configuration
 

@@ -90,27 +90,24 @@ def seed():
                       now() - interval '2 hours', now() - interval '110 minutes'),
                      ('tbilisi', 'channel', '"pinned"', 'rejected', 'Paper has no stable build of 26.3 yet', NULL, 1,
                       now() - interval '1 hour', now() - interval '50 minutes'),
-                     ('tbilisi', 'difficulty', '"normal"', 'pending', NULL, NULL, 1, now() - interval '3 minutes', NULL)""")
+                     ('tbilisi', 'difficulty', '"normal"', 'pending', NULL, NULL, 1, now() - interval '3 minutes', NULL),
+                     ('tbilisi', 'random_tick_speed', '5', 'pending', NULL, NULL, 1, now() - interval '2 minutes',
+                      NULL)""")
 
 
 def world_settings_file():
-    """A file as ferraglia writes it (tools/minecraft_world_settings.py export), fresh at every start."""
+    """A file as ferraglia writes it (tools/minecraft_world_settings.py export, every setting of ferraglia's whitelist:
+    tests/world_settings_sample.json), fresh at every start; keep_inventory waits for the next start."""
     from datetime import datetime, timezone
-    values = {"piston_duplication": True, "difficulty": "hard", "keep_inventory": True, "pvp": True,
-              "channel": "latest-stable"}
+    with open(os.path.join(os.path.dirname(HERE), "world_settings_sample.json"), encoding="utf-8") as f:
+        d = json.load(f)
+    d["generated_at"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    t = d["worlds"]["tbilisi"]
+    t["values"]["keep_inventory"] = True
+    t["applied"]["keep_inventory"] = False
     path = os.path.join(HERE, "world-settings.json")
     with open(path, "w", encoding="utf-8") as f:
-        json.dump({"generated_at": datetime.now(timezone.utc).replace(microsecond=0).isoformat(), "machine": "prod",
-                   "commit": "0123456", "game": True, "anchor": "26.3",
-                   "whitelist": {"piston_duplication": {"type": "bool"},
-                                 "difficulty": {"type": "choice", "values": ["peaceful", "easy", "normal", "hard"]},
-                                 "keep_inventory": {"type": "bool"}, "pvp": {"type": "bool"},
-                                 "channel": {"type": "choice", "values": ["latest-stable", "pinned"]}},
-                   "worlds": {"tbilisi": {"values": values, "applied": dict(values, keep_inventory=False),
-                                          "channel": "latest-stable", "version": None},
-                              "skyblock": {"values": {"piston_duplication": False},
-                                           "applied": {"piston_duplication": False}, "channel": "latest-stable",
-                                           "version": None}}}, f)
+        json.dump(d, f)
     return path
 
 
@@ -141,10 +138,11 @@ def main():
         "signed_in": ["/account", "/account?name=Newbie_1", "/admin/", "/admin/requests", "/admin/people",
                       "/admin/people/1", "/admin/people/1/merge?into=2", "/admin/worlds", "/admin/online",
                       "/admin/security", "/admin/console", "/admin/versions", "/admin/log", "/admin/approvers", "/admin/people/3",
-                      "/account/bedrock/8/link?java=6", "/worlds/tbilisi/settings", "/worlds/skyblock/settings",
+                      "/account/bedrock/8/link?java=6", "/worlds/tbilisi/settings",
+                      "/worlds/tbilisi/settings?open=all", "/worlds/skyblock/settings",
                       "/worlds/beirut/settings"],
         # also at 320 px (the narrowest phone): no horizontal scroll
-        "narrow": ["/", "/account", "/admin/worlds", "/worlds/tbilisi/settings"],
+        "narrow": ["/", "/account", "/admin/worlds", "/worlds/tbilisi/settings?open=all"],
         # signed in, the game link shows the form (offline: password fields)
         "link": "/c/" + game.make_link_token(LINK_KEY, "Newbie_2", False),
         # the end-to-end flow (flow.mjs): one fresh game link per browser and account type
