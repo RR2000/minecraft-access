@@ -105,6 +105,36 @@ Java. A page says what happens before anything changes, and the link can be undo
 - The panel shows the link on the person's page and can separate it; the log has `bedrock_linked` and
   `bedrock_unlinked`.
 
+### World settings
+
+The players of a world look after it (#15, decided by Raoul on 21/12/2026). In the panel (*Worlds*) the admin names
+the **owners** of each world: none by default, any number of people. Owners see a *Settings* page for their worlds
+(`/worlds/<world>/settings`, linked from *My Minecraft accounts*); the admin sees it for every world.
+
+- **What.** Only the settings ferraglia allows (its whitelist, `stacks/minecraft/world-settings.json`): piston
+  duplication, difficulty, keep inventory, PvP and the Minecraft version (follow the newest stable one, or stay on this
+  one; not for Skyblock). Plugins, pinned versions and memory stay with the admin. The page shows exactly the settings
+  the file lists for the world, in plain words.
+- **Locks.** The admin can lock any setting of any world: owners still see it, only the admin changes it; a change of
+  an owner still waiting is withdrawn.
+- **The app never touches the game.** A change is a row of `world_setting_changes` (`pending`, one per world and
+  setting: a new one replaces it, the value of now withdraws it). The workflow `minecraft-world-settings` of ferraglia
+  (every 10 minutes, on the home runner, through the maintenance key) asks for the pending changes
+  (`flask world-settings pending`: JSON with worlds and settings, never people), checks them against the whitelist,
+  runs the tests, commits them on main and answers (`flask world-settings report`): `committed` (with the commit),
+  `rejected` (with the reason), or `checked` on develop, the test site, where nothing is applied. A world gets its
+  settings at its next start with nobody on it (ferraglia restarts only empty worlds): nobody is ever kicked.
+- **What the page shows.** ferraglia also writes `world-settings.json` next to `versions.json` (read-only mount): the
+  value of every setting, what each world got at its last start, and `game: false` on develop. Each setting says, in
+  words and in colour, whether the world has it (*In the world*), gets it at the next start, waits for ferraglia
+  (*Sent*), or is on the test site; plus the lock. The history below says who asked what, when, and what ferraglia did.
+- **Raoul hears of it.** Home Assistant (`MC_HA_WEBHOOK_*`, tag `minecraft-world-settings`): a change asked by an
+  owner, and a change ferraglia refused. The log has `world_owner_added`, `world_owner_removed`,
+  `world_setting_requested`, `world_setting_withdrawn`, `world_setting_lock`, `world_setting_unlock` and the answers
+  of ferraglia (`world_setting_committed`, `_checked`, `_rejected`).
+- Merging two people moves the worlds and the changes too. The home page reads the difficulty of each world from the
+  same file.
+
 ## Configuration
 
 | variable | what |
@@ -127,6 +157,7 @@ Java. A page says what happens before anything changes, and the link can be undo
 | `MC_NAME_CHECK_URL` | the shared check of offensive names, e.g. `http://auth_name-check:8080` (below, "Offensive names"); empty = no check |
 | `MC_SERVER_ADDRESS` | address shown on the pages, default `raoulrondinella.dev` (port 25565, never written) |
 | `MC_VERSIONS_FILE` | file of the versions page and of the home page version line, written by ferraglia (default `/versions/versions.json`); missing = "no data yet" on the versions page, the plugin's version alone on the home page |
+| `MC_WORLD_SETTINGS_FILE` | file of the world settings, written by ferraglia next to the versions (default `/versions/world-settings.json`); missing = "not available yet" on the Settings pages (below, "World settings") |
 | `MC_ENV_LABEL` | non-empty = a "test environment" banner on every page (develop) |
 | `MC_PLUGIN_PORT`, `MC_PLUGIN_NETS` | port of the plugin API (8081) and the networks it accepts (private ranges) |
 | `MC_BURST_THRESHOLD`, `MC_SESSION_HOURS` | refused logins in 10 minutes that make a burst (10); session length (12 h) |

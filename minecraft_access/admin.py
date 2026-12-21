@@ -272,6 +272,8 @@ def merge(pid):
             if src["role"] and not target["role"]:
                 cur.execute("UPDATE approvers SET person_id = %s WHERE person_id = %s", (target["id"], src["id"]))
             cur.execute("UPDATE people SET note = COALESCE(note, %s) WHERE id = %s", (src["note"], target["id"]))
+            from .world_settings import merge_people
+            merge_people(cur, src["id"], target["id"])
             cur.execute("DELETE FROM people WHERE id = %s", (src["id"],))
             db.event(cur, "people_merged", g.user["id"], None, source=src["id"], target=target["id"])
         note("f_merged")
@@ -287,8 +289,11 @@ def merge(pid):
 @role_required(*ADMIN)
 def worlds():
     from .views import world_states
+    from .world_settings import owners_by_world
     recent = db.all_rows("SELECT * FROM commands WHERE kind IN ('wake', 'sleep', 'backup') ORDER BY id DESC LIMIT 15")
-    return render_template("admin/worlds.html", st=world_states(), recent=recent)
+    people = db.all_rows("SELECT id, name FROM people ORDER BY lower(coalesce(name, '')), id")
+    return render_template("admin/worlds.html", st=world_states(), recent=recent, owners=owners_by_world(),
+                           people=people)
 
 
 @bp.post("/worlds/<world>/<action>")

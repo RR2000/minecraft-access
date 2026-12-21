@@ -3,20 +3,20 @@
     {
       "name": "sbambapuncs",
       "title": "Sbambapuncs",
-      "en": "Survival, hard difficulty.",
-      "it": "Sopravvivenza, difficolta' difficile."
+      "en": "Survival.",
+      "it": "Sopravvivenza."
     },
     {
       "name": "val-di-susa",
       "title": "Val di Susa",
-      "en": "Survival, normal difficulty.",
-      "it": "Sopravvivenza, difficolta' normale."
+      "en": "Survival.",
+      "it": "Sopravvivenza."
     },
     {
       "name": "beirut",
       "title": "Beirut",
-      "en": "Survival, easy difficulty.",
-      "it": "Sopravvivenza, difficolta' facile."
+      "en": "Survival.",
+      "it": "Sopravvivenza."
     },
     {
       "name": "vecchia-lobby",
@@ -27,14 +27,14 @@
     {
       "name": "raoul-server",
       "title": "Raoul's Minecraft Server",
-      "en": "The big world from 2023-2025, hard. Playable again.",
-      "it": "Il mondo grande del 2023-2025, difficile. Tornato giocabile."
+      "en": "The big world from 2023-2025. Playable again.",
+      "it": "Il mondo grande del 2023-2025. Tornato giocabile."
     },
     {
       "name": "small-pps",
       "title": "Small PPs Server",
-      "en": "The summer 2023 world, normal. Playable again.",
-      "it": "Il mondo dell'estate 2023, normale. Tornato giocabile."
+      "en": "The summer 2023 world. Playable again.",
+      "it": "Il mondo dell'estate 2023. Tornato giocabile."
     },
     {
       "name": "skyblock",
@@ -45,8 +45,8 @@
     {
       "name": "tbilisi",
       "title": "Tbilisi",
-      "en": "A new world (December 2026): survival, hard difficulty.",
-      "it": "Un mondo nuovo (dicembre 2026): sopravvivenza, difficolta' difficile."
+      "en": "A new world (December 2026): survival.",
+      "it": "Un mondo nuovo (dicembre 2026): sopravvivenza."
     }
   ]
 }

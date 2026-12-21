@@ -984,9 +984,10 @@ IT = {
     "f_approver_removed": "Approvatore tolto.",
 }
 
-# the console and versions pages keep their texts in their own files
+# the console, versions and world settings pages keep their texts in their own files
 from .console_texts import EN as _CONSOLE_EN, IT as _CONSOLE_IT  # noqa: E402
 from .versions_texts import EN as _VERSIONS_EN, IT as _VERSIONS_IT  # noqa: E402
+from .settings_texts import EN as _SETTINGS_EN, IT as _SETTINGS_IT  # noqa: E402
 
 for _base, _extra in ((EN, _CONSOLE_EN), (IT, _CONSOLE_IT)):
     _base.update(_extra)
@@ -994,6 +995,8 @@ for _base, _extra in ((EN, _CONSOLE_EN), (IT, _CONSOLE_IT)):
 for _base, _extra in ((EN, _VERSIONS_EN), (IT, _VERSIONS_IT)):
     _base.update(_extra)
     _base["a_nav"] = dict(_base["a_nav"], versions=_extra["v_nav"])
+for _base, _extra in ((EN, _SETTINGS_EN), (IT, _SETTINGS_IT)):
+    _base.update(_extra)
 
 TEXTS = {"en": EN, "it": IT}
 assert EN.keys() == IT.keys(), sorted(EN.keys() ^ IT.keys())

@@ -59,6 +59,16 @@
 {% endfor %}
 </ul>
 
+{% if owned %}
+<section aria-labelledby="owned-h">
+  <h2 id="owned-h">{{ t('ws_your_worlds') }}</h2>
+  <p>{{ t('ws_your_worlds_lead') }}</p>
+  <ul class="links">
+  {% for w in owned %}<li><a href="{{ url_for('web.world_settings', world=w.name) }}">{{ t('ws_open_of', world=w.title) }}</a></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
 <section aria-labelledby="add-h">
   <h2 id="add-h">{{ t('add_h') }}</h2>
   <p>{{ t('add_lead') }}</p>

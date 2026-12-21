@@ -6,3 +6,4 @@ __pycache__/
 node_modules/
 tests/a11y/report/
 tests/a11y/urls.json
+tests/a11y/world-settings.json
