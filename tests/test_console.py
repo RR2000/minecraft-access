@@ -156,12 +156,24 @@ def test_say(make_browser, plugin):
     assert r.get_json()["field"] == "say-name"
 
 
-def test_too_many_is_an_answer(make_browser):
+def test_the_admin_is_never_limited(app, make_browser):
+    """Raoul, 22/12/2026: several messages in a row were refused. The admin sends as many as they like."""
     a = admin(make_browser)
-    for _ in range(30):
-        a.post("/admin/console/say", {"target": "all", "text": "x"}, headers={"Accept": "application/json"})
-    r = a.post("/admin/console/say", {"target": "all", "text": "x"}, headers={"Accept": "application/json"})
-    assert r.status_code == 429 and r.get_json()["ok"] is False and "Too many" in r.get_json()["message"]
+    for _ in range(40):
+        r = a.post("/admin/console/say", {"target": "all", "text": "x"}, headers={"Accept": "application/json"})
+        assert r.status_code == 200 and r.get_json()["ok"] is True
+    for _ in range(25):
+        r = a.post("/admin/console/command", {"world": "beirut", "command": "list"},
+                   headers={"Accept": "application/json"})
+        assert r.status_code == 200, r.get_json()
+    assert sql("SELECT count(*) FROM commands") == [(65,)]
+    # any other role keeps the limit, answered like the other errors of the forms
+    from flask import g
+    with app.test_request_context("/admin/console/say", base_url="https://minecraft.test"):
+        g.user = {"role": "approver"}
+        assert [console.too_many("console_say", 30, 60) for _ in range(31)] == [False] * 30 + [True]
+        g.user = {"role": "admin"}
+        assert console.too_many("console_say", 30, 60) is False
 
 
 def test_console_command(make_browser, plugin):

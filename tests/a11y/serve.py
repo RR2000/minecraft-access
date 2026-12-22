@@ -93,6 +93,16 @@ def seed():
                      ('tbilisi', 'difficulty', '"normal"', 'pending', NULL, NULL, 1, now() - interval '3 minutes', NULL),
                      ('tbilisi', 'random_tick_speed', '5', 'pending', NULL, NULL, 1, now() - interval '2 minutes',
                       NULL)""")
+        c.execute("""INSERT INTO world_setting_changes (world, setting, value, status, requested_by, requested_at,
+                                                        applied_at) VALUES
+                     ('tbilisi', 'fall_damage', 'false', 'applied', 1, now() - interval '40 minutes',
+                      now() - interval '38 minutes')""")
+        # restarts: one done, one waiting for the next restart (the page offers "Restart now")
+        c.execute("""INSERT INTO world_restarts (world, mode, status, message, requested_by, requested_at, started_at,
+                                                 finished_at) VALUES
+                     ('tbilisi', 'now', 'done', '1 setting applied, the world is starting', 1,
+                      now() - interval '40 minutes', now() - interval '39 minutes', now() - interval '38 minutes'),
+                     ('tbilisi', 'next', 'requested', NULL, 1, now() - interval '3 minutes', NULL, NULL)""")
 
 
 def world_settings_file():

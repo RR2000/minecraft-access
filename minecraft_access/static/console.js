@@ -346,7 +346,7 @@
           headers: { Accept: 'application/json' }, signal: ctl.signal });
         const j = (r.headers.get('Content-Type') || '').includes('application/json') ? await r.json() : null;
         if (!j) {
-          say(false, r.redirected || r.status === 403 ? d.tFormOut : d.tFailed.replace('{why}', r.status));
+          say(false, r.redirected || r.status === 403 ? d.tFormOut : r.status === 429 ? d.tTooMany : d.tFailed.replace('{why}', r.status));
           return;
         }
         say(j.ok, j.message);
