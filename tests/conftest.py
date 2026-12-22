@@ -8,7 +8,7 @@ import urllib.parse
 import psycopg
 import pytest
 
-from minecraft_access import create_app, notify
+from minecraft_access import api_token, create_app, notify
 from minecraft_access import config as config_mod
 from minecraft_access import oidc
 from minecraft_access.security import limiter
@@ -57,6 +57,9 @@ def namecheck():
     n.stop()
 
 
+API_PROJECT = "300000000000000001"
+
+
 @pytest.fixture(scope="session")
 def app(idp, namecheck):
     migrate_if_needed()
@@ -68,6 +71,8 @@ def app(idp, namecheck):
         "MC_ADMIN_EMAILS": "raoul@example.invalid", "MC_HA_WEBHOOK_ID": "ha-webhook-id-for-tests",
         "MC_HA_WEBHOOK_BASE": "http://home-assistant.invalid:8123/api/webhook/",
         "MC_NAME_CHECK_URL": namecheck.url, "MC_ZITADEL_TOKEN": idp.directory_token,
+        # the API application, as ferraglia's deploy passes it (docs/api-access.md)
+        "MC_API_CLIENT_ID": idp.api_client[0], "MC_API_CLIENT_SECRET": idp.api_client[1], "MC_API_PROJECT_ID": API_PROJECT,
         "DB_HOST": DB["host"], "DB_PORT": str(DB["port"]), "DB_NAME": DB["dbname"], "DB_USER": DB["user"],
         "DB_PASSWORD": DB["password"],
     }
@@ -91,6 +96,9 @@ def clean(app, idp, namecheck):
     idp.wrong_nonce = False
     idp.directory = {}
     idp.directory_down = False
+    idp.api_tokens.clear()
+    idp.introspection_down = False
+    api_token.clear_cache()
     namecheck.down = False
     namecheck.calls = []
     yield

@@ -197,6 +197,7 @@ the **owners** of each world: none by default, any number of people. Owners see 
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | mail (Brevo, STARTTLS); empty password = no mail |
 | `MC_MAIL_FROM`, `MC_MAIL_FROM_NAME` | sender, default `noreply@raoulrondinella.dev`, "Minecraft · raoulrondinella.dev" |
 | `MC_HA_WEBHOOK_BASE`, `MC_HA_WEBHOOK_ID` | Home Assistant webhook for alarms and new requests: base address (e.g. `http://<home-assistant>:8123/api/webhook/`, no default) and id; empty id = off, an id without the base refuses to start |
+| `MC_API_CLIENT_ID`, `MC_API_CLIENT_SECRET`, `MC_API_PROJECT_ID` | API access with Zitadel tokens (below, "API"): the API application of the app (ferraglia's deploy passes them from the file of its auth config); empty = off, every token gets 401 |
 | `MC_ZITADEL_TOKEN` | token of a machine user that may only read users in Zitadel: the names of the people follow Zitadel (below, "Names follow the login"); empty = a name changes only at that person's next sign-in |
 | `MC_ZITADEL_API`, `MC_NAME_SYNC_MINUTES` | Zitadel address for that (default: the issuer) and how often the names are read again (15) |
 | `MC_NAME_CHECK_URL` | the shared check of offensive names, e.g. `http://auth_name-check:8080` (below, "Offensive names"); empty = no check |
@@ -254,6 +255,35 @@ the database that the check refuses today and prints their row ids, never the na
   the request that sets them, except as a BCrypt hash.
 - Links by mail (decisions, password reset) are signed, short-lived and need a sign-in plus a confirmation by POST:
   mail scanners that open links decide nothing.
+
+## API
+
+For scripts, the Claude sessions and the assistant, without a browser: `/api/v1`, JSON, `Authorization: Bearer
+<Zitadel token>` only (never the session cookie). The rules are those of ferraglia's `docs/api-access.md`, the same as
+the other apps (`minecraft_access/api_token.py`, the code of chat-archive-backend):
+
+- introspection with the API application of the app (`MC_API_CLIENT_*`), cached 60 s by the SHA-256 of the token;
+  required: active, the issuer, the `api` project in `aud`, a role `api.read` or `api.write` (else 403 `API_NO_ROLE`);
+  a bad, expired or revoked token, or Zitadel unreachable: 401 `unauthorized`;
+- the person: `acts_for` of the token (the machine user `raoul-claude` acts for Raoul), else its subject, must be a
+  person of the app (signed in once: else 403 `API_NO_ACCOUNT`) with the admin role (else 403 `API_NOT_ADMIN`);
+- `api.read`: GET only (403 `API_READ_ONLY`); `api.write`: the actions below too.
+
+| | |
+|---|---|
+| `GET /api/v1/status` | the worlds (state, players, version, difficulty, owners), the lobby, the version, how many are online |
+| `GET /api/v1/online` | who is online, in which world, since when |
+| `GET /api/v1/console[?after=&source=&show=chat\|logs&level=warn\|error&q=]` | the console's lines (chat, joins, logs; addresses already fingerprints), `last` for the next `after` |
+| `GET /api/v1/worlds/<world>/settings` | its settings (value, state, change waiting, lock), the state of the world, its last restart |
+| `GET /api/v1/commands/<id>` | how a queued message, wake, sleep or restart went (`done`, `status`, `result`) |
+| `POST /api/v1/say` | `{"text", "target": "all"\|"world"\|"player", "world", "name"}`: a chat message to everyone, one world (or `lobby`) or an online player; 202 with the command id |
+| `POST /api/v1/worlds/<world>/wake`, `/sleep` | wake the world or put it to sleep; 202 with the command id |
+| `POST /api/v1/worlds/<world>/restart` | restart it now to apply the settings saved and not yet in it; 409 `f_ws_restart_nothing` or `f_ws_restart_busy` otherwise |
+
+A refusal is a 400 or 409 with the text key as `error` and its English text as `message`. The same code as the pages
+does the work, and every action is in the log with `via: api`. What only a signed-in person may do stays on the pages
+(approving people, owners and approvers, names, passwords, bans and kicks, console commands, changing settings): a
+Zitadel token on any page gets 403 `API_SESSION_ONLY`.
 
 ## Plugin API (contract for `minecraft-gate`)
 

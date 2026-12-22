@@ -333,38 +333,59 @@ def one_line(text, n):
     return " ".join(CONTROL_RE.sub(" ", COLOR_RE.sub("", str(text or ""))).split())[:n]
 
 
+class Refused(Exception):
+    """A message or a command the console does not send: the text key, the field to fix, the values of the text."""
+
+    def __init__(self, key, field=None, **kw):
+        super().__init__(key)
+        self.key, self.field, self.kw = key, field, kw
+
+
+def queue_say(person_id, target, world, name, text, **event):
+    """A chat message for the game (to everyone, one world or the lobby, or one online player), through the command
+    queue, and its line in the console. Used by the console's form and by the API (api.py). Returns (command id,
+    the destination as the text c_say_queued says it); Refused otherwise; ValueError for an unknown target."""
+    text = one_line(text, SAY_MAX)
+    world = world or ""
+    name = (name or "").strip()
+    if not text:
+        raise Refused("c_say_empty", "say-text")
+    if target == "world":
+        if world not in (LOBBY, *world_names()):
+            raise Refused("c_bad_world", "say-world")
+        args, source, who = {"target": "world", "world": world, "text": text}, world, None
+    elif target == "player":
+        if not game.valid_name(name):
+            raise Refused("c_bad_player", "say-name")
+        if not any(o["name"].lower() == name.lower() for o in online_now()):
+            raise Refused("c_player_offline", "say-name", name=name)
+        args, source, who = {"target": "player", "name": name, "text": text}, "proxy", name
+    elif target == "all":
+        args, source, who = {"target": "all", "text": text}, "proxy", None
+    else:
+        raise ValueError(target)
+    with db.tx() as cur:
+        cid = service.enqueue(cur, "say", args, person_id)
+        insert(cur, [{"at": datetime.now(timezone.utc), "source": source, "kind": "say", "name": who,
+                      "text": text, "person_id": person_id}])
+        db.event(cur, "console_say", person_id, who, command=cid, target=target, world=args.get("world"),
+                 text=text, **event)
+    dest = {"all": g.t["c_to_all"], "world": g.t["c_source_lobby"] if world == LOBBY else world, "player": name}[target]
+    return cid, dest
+
+
 @bp.post("/console/say")
 @role_required(*ADMIN)
 def console_say():
     if too_many("console_say", 30, 60):
         return answer(False, "c_too_many", status=429)
-    text = one_line(request.form.get("text"), SAY_MAX)
-    target = request.form.get("target", "all")
-    world = request.form.get("world", "")
-    name = request.form.get("name", "").strip()
-    if not text:
-        return answer(False, "c_say_empty", field="say-text")
-    if target == "world":
-        if world not in (LOBBY, *world_names()):
-            return answer(False, "c_bad_world", field="say-world")
-        args, source, who = {"target": "world", "world": world, "text": text}, world, None
-    elif target == "player":
-        if not game.valid_name(name):
-            return answer(False, "c_bad_player", field="say-name")
-        if not any(o["name"].lower() == name.lower() for o in online_now()):
-            return answer(False, "c_player_offline", field="say-name", name=name)
-        args, source, who = {"target": "player", "name": name, "text": text}, "proxy", name
-    elif target == "all":
-        args, source, who = {"target": "all", "text": text}, "proxy", None
-    else:
+    try:
+        cid, dest = queue_say(g.user["id"], request.form.get("target", "all"), request.form.get("world", ""),
+                              request.form.get("name", ""), request.form.get("text"))
+    except Refused as e:
+        return answer(False, e.key, field=e.field, **e.kw)
+    except ValueError:
         abort(400)
-    with db.tx() as cur:
-        cid = service.enqueue(cur, "say", args, g.user["id"])
-        insert(cur, [{"at": datetime.now(timezone.utc), "source": source, "kind": "say", "name": who,
-                      "text": text, "person_id": g.user["id"]}])
-        db.event(cur, "console_say", g.user["id"], who, command=cid, target=target, world=args.get("world"),
-                 text=text)
-    dest = {"all": g.t["c_to_all"], "world": g.t["c_source_lobby"] if world == LOBBY else world, "player": name}[target]
     return answer(True, "c_say_queued", command=cid, to=dest)
 
 
