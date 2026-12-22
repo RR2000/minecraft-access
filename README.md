@@ -127,22 +127,52 @@ the **owners** of each world: none by default, any number of people. Owners see 
   on prod (`live`) or the default.
 - **Locks.** The admin can lock any setting of any world: owners still see it, only the admin changes it; a change of
   an owner still waiting is withdrawn.
-- **The app never touches the game.** A change is a row of `world_setting_changes` (`pending`, one per world and
-  setting: a new one replaces it, the value of now withdraws it). The workflow `minecraft-world-settings` of ferraglia
-  (every 10 minutes, on the home runner, through the maintenance key) asks for the pending changes
-  (`flask world-settings pending`: JSON with worlds and settings, never people), checks them against the whitelist,
-  runs the tests, commits them on main and answers (`flask world-settings report`): `committed` (with the commit),
-  `rejected` (with the reason), or `checked` on develop, the test site, where nothing is applied. A world gets its
-  settings at its next start with nobody on it (ferraglia restarts only empty worlds): nobody is ever kicked.
+- **One save, then the choice** (Raoul, 22/12/2026: "change a few settings, one save, choose to restart"). The page
+  is one form: every setting the owner may change, one save at the bottom with two buttons, *Save and restart the
+  world now* and *Save, apply at the next restart*. Only the fields the user really changed count (each field carries
+  the value it had when the page was drawn: two owners editing at once never undo each other); a changed field is a
+  row of `world_setting_changes` (`pending`, one per world and setting: a new one replaces it), a field set back to the
+  value of now withdraws the one waiting; locked settings are ignored for owners. On the test site (develop) a single
+  *Save*: changes are only checked.
+- **State of the world**, on top of the page, with the time: *Active* (every saved setting is in the world),
+  *Waiting* (saved, not in the world yet: they apply at its next restart), *Waiting for the next restart*, *Applying*
+  (the world is restarting, back in a few minutes), *Could not apply* (the last restart failed, with the reason; the
+  changes keep waiting). Whenever changes are waiting and the world is not already restarting, a **Restart now**
+  button (owners and admin): for who chose "at the next restart" and changed their mind. An open restart without an
+  answer for 20 minutes is closed as failed ("no answer from the game server").
+- **How a restart works.** The app never touches the game: it keeps a row of `world_restarts` (mode `now` or `next`;
+  `requested`, `waiting`, `applying`, `done`, `failed`, `cancelled` when a newer one replaces it before it started)
+  and queues the plugin command `settings_restart` (`world`, `mode`, `restart` = the row's id). minecraft-gate (1.9.0)
+  puts the world on hold: with `now` whoever is in it goes back to the lobby with a generic explanation ("this world
+  is restarting to apply new settings"), anybody who tries to join gets the same and the join does not wake the world;
+  then it hands the request to the settings agent of ferraglia on prod, which within seconds stops the world, writes
+  the new settings, brings it back and answers through `flask world-settings report` (below). With `next` nobody is
+  kicked: the agent applies them as soon as the world sleeps (at once if it is asleep) and answers `waiting` meanwhile.
+  A `failed` result of the command (an older gate) closes the restart as failed with the plugin's message.
+- **Git is still the truth.** A change the agent put in the world is `applied` (in the world, not in ferraglia's
+  repository yet). The workflow `minecraft-world-settings` of ferraglia (scheduled, on the home runner, through the
+  maintenance key) still asks for the changes (`flask world-settings pending`: JSON with worlds, settings, values and
+  `status` `pending` or `applied`, never people), checks them against the whitelist, commits them on main and answers
+  `committed` (with the commit), `rejected` (with the reason), or `checked` on develop, the test site, where nothing
+  is applied.
+- **Host commands.** `flask world-settings report` reads JSON on stdin: `{"test", "commit", "results": [{"id",
+  "result", "reason"}], "restart": {"id", "state", "message"}}`. `result`: `applied` (pending -> applied), `committed`
+  or `unchanged` (pending, applied or withdrawn -> committed: git is the truth), `checked` (pending only), `rejected`
+  (pending or applied). `restart` (optional): `waiting`, `applying`, `done` or `failed` with a message (300
+  characters at most), only for a restart still open. It prints `WORLD_SETTINGS applied=.. committed=.. checked=..
+  rejected=.. ignored=.. [restart=<state>|ignored]`.
 - **What the page shows.** ferraglia also writes `world-settings.json` next to `versions.json` (read-only mount): the
-  value of every setting, what each world got at its last start, and `game: false` on develop. Each setting says, in
-  words and in colour, whether the world has it (*In the world*), gets it at the next start, waits for ferraglia
-  (*Sent*), or is on the test site; plus the lock. The history below says who asked what, when, and what ferraglia did.
-- **Raoul hears of it.** Home Assistant (`MC_HA_WEBHOOK_*`, tag `minecraft-world-settings`): a change asked by an
-  owner, and a change ferraglia refused. The log has `world_owner_added`, `world_owner_removed`,
-  `world_setting_requested`, `world_setting_withdrawn`, `world_setting_lock`, `world_setting_unlock` and the answers
-  of ferraglia (`world_setting_committed`, `_checked`, `_rejected`).
-- Merging two people moves the worlds and the changes too. The home page reads the difficulty of each world from the
+  value of every setting, what each world got at its last start, and `game: false` on develop (the agent writes it
+  again after every restart). Each setting says, in words and in colour, whether the world has it (*In the world*,
+  also an `applied` change newer than the file), is saved for the next restart (*Saved*, *At the next restart*), or
+  is on the test site; plus the lock. Below, the last restarts (when, who, now or next, how it went) and the history
+  of the changes (who asked what, when, and what ferraglia did).
+- **Raoul hears of it.** Home Assistant (`MC_HA_WEBHOOK_*`, tag `minecraft-world-settings`): one notification per
+  save of an owner (every change and the choice), a change ferraglia refused, a restart that failed. The log has
+  `world_owner_added`, `world_owner_removed`, `world_setting_requested`, `world_setting_withdrawn`,
+  `world_setting_lock`, `world_setting_unlock`, the answers of ferraglia (`world_setting_applied`, `_committed`,
+  `_checked`, `_rejected`) and the restarts (`world_restart_requested`, `_waiting`, `_applying`, `_done`, `_failed`).
+- Merging two people moves the worlds, the changes and the restarts too. The home page reads the difficulty of each world from the
   same file.
 - **Owners from the host.** `flask world-settings owner find|add <world>` with the person on stdin (a word of the name
   or the start of a Minecraft name, any case): `find` lists who matches (names, Minecraft names, whether they played on
@@ -300,6 +330,7 @@ after 2 minutes (plugin restarted). Poll every 3 seconds.
 | `wake` | `world` | start the world |
 | `sleep` | `world` | stop the world (players go back to the lobby) |
 | `backup` | `world` | back the world up now |
+| `settings_restart` | `world`, `mode` (`now` or `next`), `restart` (id) | the world's new settings (Settings page): put the world on hold (`now`: players to the lobby with a generic explanation; joins refused without waking it) and hand the request to ferraglia's settings agent (minecraft-gate 1.9.0 and later; an older plugin answers `failed`) |
 
 | `say` | `target` (`all`, `world`, `player`), `world` or `name`, `text` (plain text, 256 characters at most) | send the admin's message: to everyone, to the players of a world, or privately to one player (`failed` if not online). Not run if older than 2 minutes |
 | `console` | `world`, `command` (without `/`, 200 characters at most) | run it through RCON on the world if it is running (`failed` otherwise), answer = the RCON output (500 characters). Not run if older than 2 minutes; the plugin refuses the same commands as the app |

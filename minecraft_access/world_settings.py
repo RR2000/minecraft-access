@@ -1,14 +1,19 @@
 """World settings managed by the players (README, "World settings"; #15).
 
-The admin names the owners of a world (panel, Worlds). Owners and the admin see the world's Settings page and ask for
-a change of the few settings ferraglia allows (its whitelist); the admin can lock any setting of any world. The app
-never touches the game: it keeps who asked what (world_setting_changes) and answers two host commands of ferraglia,
-run by its scheduled workflow minecraft-world-settings through the maintenance key:
+The admin names the owners of a world (panel, Worlds). Owners and the admin see the world's Settings page: every
+setting ferraglia allows (its whitelist) in one form with one save, and the choice of restarting the world now or
+applying at its next restart; the admin can lock any setting of any world. The app never touches the game: it keeps
+who asked what (world_setting_changes), queues a `settings_restart` command for minecraft-gate (the gate puts the
+world on hold and hands the request to the settings agent of ferraglia on prod, which applies the settings within
+seconds), and answers two host commands of ferraglia (its agent and its workflow minecraft-world-settings, through
+the maintenance key):
 
     docker exec <minecraft_web> flask --app minecraft_access.wsgi world-settings pending
-        the pending changes as JSON ({"changes": [{"id", "world", "setting", "value"}]}): settings, never people
+        the changes waiting for ferraglia as JSON ({"changes": [{"id", "world", "setting", "value", "status"}]},
+        status pending or applied: applied ones are in the world but not yet in git): settings, never people
     docker exec -i <minecraft_web> flask --app minecraft_access.wsgi world-settings report < REPORT.json
-        what ferraglia did with them ({"test", "commit", "results": [{"id", "result", "reason"}]})
+        what ferraglia did with them ({"test", "commit", "results": [{"id", "result", "reason"}], "restart": {"id",
+        "state", "message"}}); results applied / committed / unchanged / checked / rejected
 
 What the page shows as the value of a setting, and whether the world already has it, comes from ferraglia's file
 (MC_WORLD_SETTINGS_FILE, next to versions.json in the read-only folder): whitelist (type, bounds, default, group,
@@ -30,7 +35,7 @@ from datetime import datetime, timedelta, timezone
 import click
 from flask import abort, current_app, flash, g, redirect, render_template, request, url_for
 
-from . import db, notify
+from . import db, notify, service
 from .admin import ADMIN, bp as admin_bp, note
 from .security import limit, login_required, role_required
 from .versions import load, parse_time
@@ -44,8 +49,15 @@ GROUPS = ("gameplay", "players", "mobs", "world", "redstone", "version")
 OLD_GROUPS = {"difficulty": "gameplay", "keep_inventory": "players", "pvp": "players", "piston_duplication": "redstone",
               "channel": "version"}
 COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
-RESULTS = {"committed", "unchanged", "checked", "rejected"}
+RESULTS = {"applied", "committed", "unchanged", "checked", "rejected"}
 PILL = {"applied": "online", "waiting": "starting", "requested": "requested", "test": "asleep", "own": "asleep"}
+# the state of a world on its Settings page, and its pill
+WORLD_PILL = {"active": "online", "waiting": "starting", "next": "requested", "applying": "starting",
+              "failed": "off", "test": "asleep"}
+OPEN = ("requested", "waiting", "applying")             # a restart the agent did not finish yet
+RESTART_STATES = {"waiting", "applying", "done", "failed"}
+NO_ANSWER = timedelta(minutes=20)                       # an open restart without an answer for this long: failed
+APPLY = ("now", "next")
 TITLES = {w["name"]: w["title"] for w in WORLDS}
 
 
@@ -173,10 +185,13 @@ def rows_for(d, world):
     pending = {r["setting"]: r for r in db.all_rows(
         """SELECT c.*, p.name AS who FROM world_setting_changes c LEFT JOIN people p ON p.id = c.requested_by
             WHERE c.world = %s AND c.status = 'pending'""", (world,))}
-    # committed after the file was written: the file does not know it yet, the page does
+    # committed (in ferraglia) or applied (in the world, by the agent) after the file was written: the file does not
+    # know it yet, the page does
     fresh = {r["setting"]: r for r in db.all_rows(
-        """SELECT DISTINCT ON (setting) setting, value, closed_at FROM world_setting_changes
-            WHERE world = %s AND status = 'committed' ORDER BY setting, closed_at DESC""", (world,))}
+        """SELECT DISTINCT ON (setting) setting, value, status, coalesce(applied_at, closed_at) AS at
+             FROM world_setting_changes
+            WHERE world = %s AND status IN ('committed', 'applied')
+            ORDER BY setting, coalesce(applied_at, closed_at) DESC""", (world,))}
     locked = locks(world)
     t = g.t
     values = t["ws_values"]
@@ -185,10 +200,10 @@ def rows_for(d, world):
         return values.get(key(v), key(v))
     out = []
     for spec in s:
-        name, value, newer = spec["name"], spec["value"], False
+        name, value, newer, in_world = spec["name"], spec["value"], False, False
         c = fresh.get(name)
-        if c and generated and c["closed_at"] > generated and fits(spec, c["value"]):
-            value, newer = c["value"], True
+        if c and generated and c["at"] and c["at"] > generated and fits(spec, c["value"]):
+            value, newer, in_world = c["value"], True, c["status"] == "applied"
         own = value is None             # never changed from here: the world keeps its own value
         shown = value if not own else spec["live"] if spec["live"] is not None else spec["default"]
         p = pending.get(name)
@@ -198,7 +213,7 @@ def rows_for(d, world):
             state = "test"
         elif own:
             state = "own"
-        elif not newer and applied is not None and applied.get(name) == value:
+        elif in_world or (not newer and applied is not None and applied.get(name) == value):
             state = "applied"
         else:
             state = "waiting"
@@ -213,7 +228,7 @@ def rows_for(d, world):
                     "pill": PILL[state], "pending": p, "pending_label": label(p["value"]) if p else None,
                     "selected": key(p["value"] if p else shown) if (p or shown is not None) else "",
                     "locked": name in locked, "can_change": is_admin() or name not in locked,
-                    "choices": [{"key": key(v), "label": label(v)} for v in spec["choices"] or []]})
+                    "choices": [{"key": key(v), "label": label(v)} for v in spec["choices"] or []], "spec": spec})
     return out
 
 
@@ -242,12 +257,55 @@ def history(world, n=50):
                            WHERE c.world = %s ORDER BY c.id DESC LIMIT %s""", (world, n))
 
 
+def restarts(world, n=10):
+    return db.all_rows("""SELECT r.*, p.name AS who FROM world_restarts r LEFT JOIN people p ON p.id = r.requested_by
+                           WHERE r.world = %s ORDER BY r.id DESC LIMIT %s""", (world, n))
+
+
+def expire_restarts(world):
+    """An open restart without an answer for NO_ANSWER is closed as failed (the gate or the agent is not there)."""
+    with db.tx() as cur:
+        cur.execute("""UPDATE world_restarts SET status = 'failed', finished_at = now(), message = %s
+                        WHERE world = %s AND status IN ('requested', 'waiting', 'applying')
+                          AND coalesce(started_at, requested_at) < now() - %s RETURNING id""",
+                    ("no answer from the game server", world, NO_ANSWER))
+        for r in cur.fetchall():
+            db.event(cur, "world_restart_failed", None, None, world=world, restart=r["id"], why="no answer")
+
+
+def world_state(d, world, rows):
+    """The state of the world on its page: active, waiting (changes not in the world yet), next (an open restart at the
+    next restart), applying (restarting now), failed (the last restart failed, changes still waiting), test (develop).
+    With the time to show, the open or last restart and whether "Restart now" is offered."""
+    game = d is not None and d.get("game") is True
+    waiting = any(r["state"] in ("requested", "waiting") for r in rows or [])
+    last = restarts(world, 1)
+    last = last[0] if last else None
+    open_ = last if last and last["status"] in OPEN else None
+    if not game:
+        state, at = "test", None
+    elif open_ and (open_["mode"] == "now" or open_["status"] == "applying"):
+        state, at = "applying", open_["started_at"] or open_["requested_at"]
+    elif open_:
+        state, at = "next", open_["requested_at"]
+    elif waiting and last and last["status"] == "failed":
+        state, at = "failed", last["finished_at"]
+    elif waiting:
+        state, at = "waiting", None
+    else:
+        done = last["finished_at"] if last and last["status"] == "done" else None
+        state, at = "active", done or parse_time(d.get("generated_at"))
+    return {"state": state, "pill": WORLD_PILL[state], "at": at, "restart": open_ or last,
+            "can_restart": game and waiting and state != "applying"}
+
+
 @web_bp.get("/worlds/<world>/settings")
 @login_required
 def world_settings(world):
     w = world_or_404(world)
     if not may_manage(world):
         abort(404)                  # the page does not exist for the others
+    expire_restarts(world)
     d = data()
     generated = parse_time(d.get("generated_at")) if d else None
     stale = d is not None and (generated is None or datetime.now(timezone.utc) - generated > STALE_AFTER)
@@ -256,55 +314,131 @@ def world_settings(world):
     return render_template("world_settings.html", w=w, rows=rows, generated=generated,
                            groups=grouped(rows, request.args.get("open")) if rows else [],
                            stale=stale, test=d is not None and d.get("game") is not True,
+                           state=world_state(d, world, rows) if rows is not None else None,
                            owners=[o["name"] or f"#{o['person_id']}" for o in owners(world)],
-                           history=history(world), label=lambda v: values.get(key(v), key(v)), admin=is_admin())
+                           history=history(world), restarts=restarts(world),
+                           label=lambda v: values.get(key(v), key(v)), admin=is_admin())
 
 
-@web_bp.post("/worlds/<world>/settings/<setting>")
+def request_restart(cur, world, mode, person_id):
+    """A restart of the world for its settings: the older ones not started yet are cancelled (one being applied
+    finishes by itself), then the command for minecraft-gate. Returns the restart's id."""
+    cur.execute("""UPDATE world_restarts SET status = 'cancelled', finished_at = now()
+                    WHERE world = %s AND status IN ('requested', 'waiting')""", (world,))
+    cur.execute("INSERT INTO world_restarts (world, mode, requested_by) VALUES (%s, %s, %s) RETURNING id",
+                (world, mode, person_id))
+    rid = cur.fetchone()["id"]
+    cid = service.enqueue(cur, "settings_restart", {"world": world, "mode": mode, "restart": rid}, person_id)
+    cur.execute("UPDATE world_restarts SET command_id = %s WHERE id = %s", (cid, rid))
+    db.event(cur, "world_restart_requested", person_id, None, world=world, mode=mode, restart=rid, command=cid)
+    return rid
+
+
+def has_waiting(d, world):
+    return any(r["state"] in ("requested", "waiting") for r in rows_for(d, world) or [])
+
+
+@web_bp.post("/worlds/<world>/settings")
 @login_required
-def world_setting_change(world, setting):
+def world_settings_save(world):
+    """The one save of the page: every field the user changed (its value differs from the one it had when the page
+    was drawn, the hidden o_<setting>) becomes a change waiting, a field set back to the value of now withdraws the
+    one waiting; then, with apply=now or next, a restart of the world."""
     w = world_or_404(world)
     if not may_manage(world):
         abort(404)
     limit("world_settings", 30, 600)
-    back = redirect(url_for("web.world_settings", world=world, open=setting if SETTING_RE.match(setting) else None)
-                    + f"#s-{setting}")
+    back = redirect(url_for("web.world_settings", world=world))
     d = data()
-    spec = next((s for s in specs(d, world) or [] if s["name"] == setting), None) if d else None
-    if spec is None:
+    rows = rows_for(d, world) if d else None
+    if not rows:
         flash("f_ws_not_available")
         return back
-    value = parse(spec, request.form.get("value", ""))
-    if value is None:
+    game = d.get("game") is True
+    apply = request.form.get("apply", "")
+    if game and apply not in APPLY:
         abort(400)
-    if setting in locks(world) and not is_admin():
-        flash("f_ws_locked")
-        return back
-    current = next(r for r in rows_for(d, world) if r["name"] == setting)["value"]
+    touched, locked = [], 0
+    for r in rows:
+        raw = request.form.get("v_" + r["name"])
+        if raw is None:
+            continue
+        value = parse(r["spec"], raw)
+        if value is None:
+            abort(400)
+        orig = request.form.get("o_" + r["name"])
+        before = parse(r["spec"], orig) if orig else None
+        if before is not None and before == value and type(before) is type(value):
+            continue                # not touched: another owner may have changed it meanwhile
+        if not r["can_change"]:
+            locked += 1
+            continue
+        touched.append((r, value))
+    created, withdrawn = [], []
     with db.tx() as cur:
-        cur.execute("""UPDATE world_setting_changes SET status = 'cancelled', closed_at = now(), closed_by = %s
-                        WHERE world = %s AND setting = %s AND status = 'pending' RETURNING id""",
-                    (g.user["id"], world, setting))
-        replaced = cur.fetchone()
-        if value == current:
-            if replaced:
-                db.event(cur, "world_setting_withdrawn", g.user["id"], None, world=world, setting=setting,
-                         change=replaced["id"])
-            created = None
-        else:
+        for r, value in touched:
+            name, p = r["name"], r["pending"]
+            if p and p["value"] == value and type(p["value"]) is type(value):
+                continue            # the same value already waiting: kept as it is
+            cur.execute("""UPDATE world_setting_changes SET status = 'cancelled', closed_at = now(), closed_by = %s
+                            WHERE world = %s AND setting = %s AND status = 'pending' RETURNING id""",
+                        (g.user["id"], world, name))
+            replaced = cur.fetchone()
+            if value == r["value"] and type(value) is type(r["value"]):
+                if replaced:
+                    withdrawn.append(name)
+                    db.event(cur, "world_setting_withdrawn", g.user["id"], None, world=world, setting=name,
+                             change=replaced["id"])
+                continue
             cur.execute("""INSERT INTO world_setting_changes (world, setting, value, requested_by)
-                           VALUES (%s, %s, %s, %s) RETURNING id""", (world, setting, db.Jsonb(value), g.user["id"]))
-            created = cur.fetchone()["id"]
-            db.event(cur, "world_setting_requested", g.user["id"], None, world=world, setting=setting,
-                     value=value, change=created)
-    if created is None:
-        flash("f_ws_withdrawn" if replaced else "f_ws_same")
+                           VALUES (%s, %s, %s, %s) RETURNING id""", (world, name, db.Jsonb(value), g.user["id"]))
+            cid = cur.fetchone()["id"]
+            created.append((name, value))
+            db.event(cur, "world_setting_requested", g.user["id"], None, world=world, setting=name, value=value,
+                     change=cid)
+    if not created and not withdrawn:
+        flash("f_ws_locked" if locked else "f_ws_same")
         return back
-    if not is_admin():
-        tell_raoul("world setting asked",
-                   f"{g.user['name'] or 'An owner'} asked {setting} = {key(value)} on {w['title']}. ferraglia takes it "
-                   "within about 10 minutes; the world gets it at its next start with nobody on it.", world)
-    flash("f_ws_sent")
+    restart = None
+    if game and has_waiting(data(), world):
+        with db.tx() as cur:
+            restart = request_restart(cur, world, apply, g.user["id"])
+    if created and not is_admin():
+        changes = ", ".join(f"{n} = {key(v)}" for n, v in created)
+        then = {"now": "the world restarts now to apply them", "next": "they apply at the next restart of the world"}
+        tell_raoul("world settings changed",
+                   f"{g.user['name'] or 'An owner'} changed {len(created)} setting{'s' if len(created) > 1 else ''} "
+                   f"on {w['title']}: {changes}; {then[apply] if game else 'test site, applied nowhere'}.", world)
+    flash("f_ws_saved_now" if restart and apply == "now" else "f_ws_saved_next" if restart else
+          "f_ws_saved_test" if not game else "f_ws_withdrawn")
+    return back
+
+
+@web_bp.post("/worlds/<world>/settings/restart")
+@login_required
+def world_settings_restart(world):
+    """Restart now: for who chose "at the next restart" and changed their mind, or changes saved earlier."""
+    world_or_404(world)
+    if not may_manage(world):
+        abort(404)
+    limit("world_restart", 10, 600)
+    back = redirect(url_for("web.world_settings", world=world))
+    expire_restarts(world)
+    d = data()
+    rows = rows_for(d, world) if d else None
+    if not rows or d.get("game") is not True:
+        flash("f_ws_not_available")
+        return back
+    state = world_state(d, world, rows)
+    if state["state"] == "applying":
+        flash("f_ws_restart_busy")
+        return back
+    if not state["can_restart"]:
+        flash("f_ws_restart_nothing")
+        return back
+    with db.tx() as cur:
+        request_restart(cur, world, "now", g.user["id"])
+    flash("f_ws_restart_sent")
     return back
 
 
@@ -400,7 +534,8 @@ def merge_people(cur, src, target):
                    SELECT world, %s, added_at, added_by FROM world_owners WHERE person_id = %s
                    ON CONFLICT DO NOTHING""", (target, src))
     for table, column in (("world_owners", "added_by"), ("world_setting_locks", "locked_by"),
-                          ("world_setting_changes", "requested_by"), ("world_setting_changes", "closed_by")):
+                          ("world_setting_changes", "requested_by"), ("world_setting_changes", "closed_by"),
+                          ("world_restarts", "requested_by")):
         cur.execute(f"UPDATE {table} SET {column} = %s WHERE {column} = %s", (target, src))
 
 
@@ -416,20 +551,28 @@ def difficulties():
 
 # ------------------------------------------------------------------------------------------- host commands
 def pending():
-    return [{"id": r["id"], "world": r["world"], "setting": r["setting"], "value": r["value"]}
-            for r in db.all_rows("SELECT id, world, setting, value FROM world_setting_changes "
-                                 "WHERE status = 'pending' ORDER BY id")]
+    """The changes ferraglia still has to take: pending (not in the world yet) and applied (in the world by the agent,
+    not in git yet), in their order."""
+    return [{"id": r["id"], "world": r["world"], "setting": r["setting"], "value": r["value"], "status": r["status"]}
+            for r in db.all_rows("SELECT id, world, setting, value, status FROM world_setting_changes "
+                                 "WHERE status IN ('pending', 'applied') ORDER BY id")]
 
 
 def report(doc):
-    """ferraglia's answer. committed / unchanged: the value is in ferraglia (a change withdrawn meanwhile is committed
-    all the same: git is the truth); checked (test site) and rejected: only changes still pending.
-    Returns the counts."""
+    """ferraglia's answer. applied: the agent put the value in the world (git takes it later); committed / unchanged:
+    the value is in ferraglia (a change withdrawn meanwhile is committed all the same: git is the truth); checked (test
+    site): only changes still pending; rejected: pending or applied ones. "restart": how the agent's restart of a world
+    went (waiting, applying, done, failed), only while it is open. Returns the counts."""
     if not isinstance(doc, dict) or not isinstance(doc.get("results"), list) or len(doc["results"]) > 500:
         raise ValueError("not a report of ferraglia")
     sha = doc.get("commit") if isinstance(doc.get("commit"), str) and COMMIT_RE.match(doc["commit"]) else None
-    counts = {"committed": 0, "checked": 0, "rejected": 0, "ignored": 0}
+    counts = {"applied": 0, "committed": 0, "checked": 0, "rejected": 0, "ignored": 0}
     refused = []
+    restart = doc.get("restart")
+    if restart is not None and not (isinstance(restart, dict) and isinstance(restart.get("id"), int)
+                                    and not isinstance(restart.get("id"), bool)
+                                    and restart.get("state") in RESTART_STATES):
+        raise ValueError("not a restart of ferraglia")
     with db.tx() as cur:
         for r in doc["results"]:
             cid = r.get("id") if isinstance(r, dict) else None
@@ -437,15 +580,21 @@ def report(doc):
             if not isinstance(cid, int) or isinstance(cid, bool) or result not in RESULTS:
                 counts["ignored"] += 1
                 continue
-            if result in ("committed", "unchanged"):
+            if result == "applied":
+                cur.execute("""UPDATE world_setting_changes SET status = 'applied', applied_at = now()
+                                WHERE id = %s AND status = 'pending' RETURNING *""", (cid,))
+                status = "applied"
+            elif result in ("committed", "unchanged"):
                 cur.execute("""UPDATE world_setting_changes SET status = 'committed', closed_at = now(),
                                       closed_by = NULL, commit_sha = %s
-                                WHERE id = %s AND status IN ('pending', 'cancelled') RETURNING *""", (sha, cid))
+                                WHERE id = %s AND status IN ('pending', 'applied', 'cancelled') RETURNING *""",
+                            (sha, cid))
                 status = "committed"
             else:
                 reason = (str(r.get("reason") or "")[:300] or None) if result == "rejected" else None
+                states = ("pending", "applied") if result == "rejected" else ("pending",)
                 cur.execute("""UPDATE world_setting_changes SET status = %s, closed_at = now(), reason = %s
-                                WHERE id = %s AND status = 'pending' RETURNING *""", (result, reason, cid))
+                                WHERE id = %s AND status = ANY(%s) RETURNING *""", (result, reason, cid, list(states)))
                 status = result
             row = cur.fetchone()
             if row is None:
@@ -456,11 +605,52 @@ def report(doc):
                      value=row["value"], change=cid)
             if status == "rejected":
                 refused.append(row)
+        restarted = None
+        if restart is not None:
+            state = restart["state"]
+            message = str(restart.get("message") or "")[:300] or None
+            sets = {"waiting": "status = 'waiting'",
+                    "applying": "status = 'applying', started_at = coalesce(started_at, now())",
+                    "done": "status = 'done', finished_at = now(), started_at = coalesce(started_at, now())",
+                    "failed": "status = 'failed', finished_at = now()"}[state]
+            cur.execute(f"""UPDATE world_restarts SET {sets}, message = coalesce(%s, message)
+                             WHERE id = %s AND status IN ('requested', 'waiting', 'applying') RETURNING *""",
+                        (message, restart["id"]))
+            restarted = cur.fetchone()
+            counts["restart"] = state if restarted else "ignored"
+            if restarted:
+                db.event(cur, "world_restart_" + state, None, None, world=restarted["world"], restart=restarted["id"],
+                         message=message)
     for row in refused:
         tell_raoul("world setting refused",
                    f"ferraglia refused {row['setting']} = {key(row['value'])} on {TITLES.get(row['world'], row['world'])}"
                    f": {row['reason'] or 'no reason given'}.", row["world"])
+    if restart is not None and restarted and restart["state"] == "failed":
+        restart_failed(restarted)
     return counts
+
+
+def restart_failed(row):
+    tell_raoul("world restart failed",
+               f"The restart of {TITLES.get(row['world'], row['world'])} for its new settings did not work: "
+               f"{row['message'] or 'no reason given'}. The changes keep waiting.", row["world"])
+
+
+def on_command_result(cur, kind, args, result, message):
+    """The plugin's answer to a settings_restart command: failed (an older gate, an unknown world...) closes the
+    restart as failed with the plugin's message."""
+    if kind != "settings_restart" or result != "failed":
+        return None
+    rid = (args or {}).get("restart")
+    if not isinstance(rid, int) or isinstance(rid, bool):
+        return None
+    cur.execute("""UPDATE world_restarts SET status = 'failed', finished_at = now(), message = %s
+                    WHERE id = %s AND status IN ('requested', 'waiting', 'applying') RETURNING *""",
+                ((f"game server: {message}" if message else "the game server refused it")[:300], rid))
+    row = cur.fetchone()
+    if row:
+        db.event(cur, "world_restart_failed", None, None, world=row["world"], restart=rid, why="plugin")
+    return row
 
 
 # ------------------------------------------------------------------------------------------- owners from the host

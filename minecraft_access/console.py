@@ -321,7 +321,11 @@ def answer(ok, key, field=None, command=None, status=None, **kw):
 
 
 def too_many(name, n, window):
-    """The limit of the forms, answered like their other errors (a bare 429 would read as a lost connection)."""
+    """The limit of the forms, answered like their other errors (a bare 429 would read as a lost connection). Never for
+    the admin (Raoul, 22/12/2026: several messages in a row were refused): the console is the admin's own tool; the
+    limit stays for any other role that may get the console one day."""
+    if g.user and g.user["role"] == "admin":
+        return False
     return not limiter.allow((name, client_ip()), n, window)
 
 

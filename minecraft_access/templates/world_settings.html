@@ -11,6 +11,24 @@
   {% if stale %}<p class="alert">{{ t('ws_stale') }}</p>{% endif %}
   {% if test %}<p class="notice" data-settings-test>{{ t('ws_test') }}</p>{% endif %}
   {% if not rows %}<p class="card">{{ t('ws_not_managed') }}</p>{% endif %}
+  {% if rows %}
+  <section class="card" aria-labelledby="ws-world-h" data-world-state="{{ state.state }}">
+    <div class="world-head">
+      <h2 class="h3" id="ws-world-h">{{ t('ws_world_h') }}</h2>
+      <span data-state="{{ state.pill }}"><span class="pill"><span class="dot" aria-hidden="true"></span>{{ tx('ws_world_state')[state.state] }}</span></span>
+    </div>
+    <p>{{ tx('ws_world_hint')[state.state] }}
+      {%- if state.at %} {% if state.state in ('active',) %}{{ t('ws_world_at', when=ago(state.at)) }}{% else %}{{ t('ws_world_since', when=when(state.at, '%H:%M')) }}{% endif %}{% endif %}</p>
+    {% if state.state == 'failed' and state.restart and state.restart.message %}<p class="small">{{ t('ws_world_why', why=state.restart.message) }}</p>{% endif %}
+    {% if state.can_restart %}
+    <form method="post" action="{{ url_for('web.world_settings_restart', world=w.name) }}" data-world-restart>
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="btn primary" type="submit" aria-describedby="ws-restart-hint">{{ t('ws_restart_now') }}</button>
+      <p class="hint small" id="ws-restart-hint">{{ t('ws_restart_hint') }}</p>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
   {% if groups | length > 1 %}
   <nav class="settings-nav" aria-label="{{ t('ws_groups_nav') }}">
     <ul>
@@ -20,6 +38,11 @@
     </ul>
   </nav>
   {% endif %}
+  {% if rows %}
+  <form class="form settings-form" method="post" action="{{ url_for('web.world_settings_save', world=w.name) }}" data-settings-form>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {#- the first submit button is the one Enter presses in a field: the safe save, never a withdraw or a lock #}
+  <button class="visually-hidden" type="submit" name="apply" value="{{ 'save' if test else 'next' }}" tabindex="-1">{{ t('ws_save_test') if test else t('ws_save_next') }}</button>
   {% for gr in groups %}
   <details class="settings-group" id="g-{{ gr.name }}" data-group="{{ gr.name }}"{% if gr.open %} open{% endif %}>
     <summary><h2 class="h3 settings-group-h">{{ gr.label }}</h2>
@@ -43,43 +66,67 @@
         {% if s.pending %}
           <p class="notice">{{ t('ws_requested', value=s.pending_label, who=s.pending.who or t('ws_someone'), when=ago(s.pending.requested_at)) }}</p>
           {% if s.can_change %}
-          <form method="post" action="{{ url_for('web.world_setting_cancel', world=w.name, cid=s.pending.id) }}">
-            <input type="hidden" name="csrf" value="{{ csrf }}">
-            <button class="btn small" type="submit">{{ t('ws_cancel') }}<span class="visually-hidden">: {{ s.label }}</span></button>
-          </form>
+          <button class="btn small" type="submit" formnovalidate formaction="{{ url_for('web.world_setting_cancel', world=w.name, cid=s.pending.id) }}">{{ t('ws_cancel') }}<span class="visually-hidden">: {{ s.label }}</span></button>
           {% endif %}
         {% endif %}
         {% if s.can_change %}
-        <form class="form setting-form" method="post" action="{{ url_for('web.world_setting_change', world=w.name, setting=s.name) }}">
-          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="o_{{ s.name }}" value="{{ s.selected }}">
           {% if s.type == 'int' %}
           <div class="field">
             <label for="s-{{ s.name }}-v">{{ t('ws_number', min=s.min, max=s.max) }}<span class="visually-hidden">: {{ s.label }}</span></label>
-            <input id="s-{{ s.name }}-v" type="number" name="value" min="{{ s.min }}" max="{{ s.max }}" step="1" inputmode="numeric" required value="{{ s.selected }}"{% if s.hint %} aria-describedby="s-{{ s.name }}-hint"{% endif %}>
+            <input id="s-{{ s.name }}-v" type="number" name="v_{{ s.name }}" min="{{ s.min }}" max="{{ s.max }}" step="1" inputmode="numeric" required value="{{ s.selected }}"{% if s.hint %} aria-describedby="s-{{ s.name }}-hint"{% endif %}>
           </div>
           {% else %}
           <fieldset class="targets"{% if s.hint or s.risk %} aria-describedby="{% if s.hint %}s-{{ s.name }}-hint{% endif %}{% if s.risk %} s-{{ s.name }}-risk{% endif %}"{% endif %}>
             <legend class="visually-hidden">{{ s.label }}</legend>
             {% for c in s.choices %}
-            <label class="check"><input type="radio" name="value" value="{{ c.key }}"{% if c.key == s.selected %} checked{% endif %}> {{ c.label }}</label>
+            <label class="check"><input type="radio" name="v_{{ s.name }}" value="{{ c.key }}"{% if c.key == s.selected %} checked{% endif %}> {{ c.label }}</label>
             {% endfor %}
           </fieldset>
           {% endif %}
-          <button class="btn primary" type="submit">{{ t('ws_save') }}<span class="visually-hidden">: {{ s.label }}</span></button>
-        </form>
         {% endif %}
         {% if admin %}
-        <form method="post" action="{{ url_for('admin.world_setting_lock', world=w.name, setting=s.name, action='unlock' if s.locked else 'lock') }}" class="lock">
-          <input type="hidden" name="csrf" value="{{ csrf }}">
-          <button class="btn small" type="submit" aria-describedby="s-{{ s.name }}-lock">{{ t('ws_unlock') if s.locked else t('ws_lock') }}<span class="visually-hidden">: {{ s.label }}</span></button>
+        <div class="lock">
+          <button class="btn small" type="submit" formnovalidate formaction="{{ url_for('admin.world_setting_lock', world=w.name, setting=s.name, action='unlock' if s.locked else 'lock') }}" aria-describedby="s-{{ s.name }}-lock">{{ t('ws_unlock') if s.locked else t('ws_lock') }}<span class="visually-hidden">: {{ s.label }}</span></button>
           <p class="hint small" id="s-{{ s.name }}-lock">{{ t('ws_lock_hint') }}</p>
-        </form>
+        </div>
         {% endif %}
       </li>
     {% endfor %}
     </ul>
   </details>
   {% endfor %}
+  <div class="card settings-save" data-settings-save>
+    {% if test %}
+    <button class="btn primary" type="submit" name="apply" value="save">{{ t('ws_save_test') }}</button>
+    {% else %}
+    <p class="hint" id="ws-save-hint">{{ t('ws_save_hint') }}</p>
+    <div class="actions">
+      <button class="btn primary" type="submit" name="apply" value="now" aria-describedby="ws-save-hint">{{ t('ws_save_now') }}</button>
+      <button class="btn" type="submit" name="apply" value="next">{{ t('ws_save_next') }}</button>
+    </div>
+    {% endif %}
+  </div>
+  </form>
+  {% endif %}
+{% endif %}
+
+{% if restarts %}
+<section aria-labelledby="ws-restarts-h">
+  <h2 id="ws-restarts-h">{{ t('ws_restarts') }}</h2>
+  <table class="table">
+    <thead><tr><th scope="col">{{ t('ws_col_when') }}</th><th scope="col">{{ t('ws_col_who') }}</th><th scope="col">{{ t('ws_col_mode') }}</th><th scope="col">{{ t('ws_col_status') }}</th></tr></thead>
+    <tbody>
+    {% for r in restarts %}
+      <tr data-restart="{{ r.id }}"><td data-label="{{ t('ws_col_when') }}">{{ when(r.requested_at) }}</td>
+        <td data-label="{{ t('ws_col_who') }}">{{ r.who or t('ws_someone') }}</td>
+        <td data-label="{{ t('ws_col_mode') }}">{{ tx('ws_restart_mode')[r.mode] }}</td>
+        <td data-label="{{ t('ws_col_status') }}">{{ tx('ws_restart_status')[r.status] }}{% if r.finished_at %} · {{ when(r.finished_at) }}{% endif %}
+          {%- if r.message %}<br><span class="small" lang="en">{{ r.message }}</span>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
 {% endif %}
 
 <section aria-labelledby="ws-history-h">
@@ -92,7 +139,7 @@
         <td data-label="{{ t('ws_col_who') }}">{{ c.who or t('ws_someone') }}</td>
         <td data-label="{{ t('ws_col_setting') }}">{{ tx('ws_settings').get(c.setting, c.setting) }}</td>
         <td data-label="{{ t('ws_col_value') }}">{{ label(c.value) }}</td>
-        <td data-label="{{ t('ws_col_status') }}">{{ tx('ws_status')[c.status] }}{% if c.closed_at and c.status != 'pending' %} · {{ when(c.closed_at) }}{% endif %}
+        <td data-label="{{ t('ws_col_status') }}">{{ tx('ws_status')[c.status] }}{% if c.status == 'applied' and c.applied_at %} · {{ when(c.applied_at) }}{% elif c.closed_at and c.status != 'pending' %} · {{ when(c.closed_at) }}{% endif %}
           {%- if c.status == 'cancelled' and c.closer %} · {{ c.closer }}{% endif %}
           {%- if c.commit_sha %} · <code>{{ t('ws_commit', sha=c.commit_sha[:7]) }}</code>{% endif %}
           {%- if c.reason %}<br><span class="small" lang="en">{{ c.reason }}</span>{% endif %}</td></tr>

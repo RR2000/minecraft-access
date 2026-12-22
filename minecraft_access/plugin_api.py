@@ -165,8 +165,11 @@ def command_done(cid):
         if not r:
             abort(404)
         db.event(cur, "command_" + result, None, (r["args"] or {}).get("name"), command=cid, kind=r["kind"])
-        from . import console
+        from . import console, world_settings
         console.on_result(cur, r["kind"], r["args"], result, msg)
+        failed = world_settings.on_command_result(cur, r["kind"], r["args"], result, msg)
+    if failed:
+        world_settings.restart_failed(failed)
     return jsonify({"ok": True})
 
 

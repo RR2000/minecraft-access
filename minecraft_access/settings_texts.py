@@ -4,9 +4,10 @@ by t()."""
 
 EN = {
     "ws_h": "Settings of {world}",
-    "ws_lead": "As an owner of this world you can change these settings. A change does not reach the game from here: "
-               "ferraglia (the configuration of the server) checks it within about 10 minutes, keeps it, and the world "
-               "gets it at its next start with nobody on it. Nobody is ever kicked for a setting.",
+    "ws_lead": "As an owner of this world you can change these settings: change what you want, then save once and "
+               "choose. \"Restart now\": the world closes at once (whoever is inside goes back to the lobby with a "
+               "short explanation), gets the new settings and comes back in a few minutes. \"At the next restart\": "
+               "nobody is kicked, the world gets them the next time it goes to sleep.",
     "ws_owners": "Owners of this world: {names}.",
     "ws_owners_none": "This world has no owners: only the admin changes its settings.",
     "ws_no_data": "The settings of this world are not available yet: ferraglia writes them every 10 minutes. Try "
@@ -16,12 +17,12 @@ EN = {
     "ws_stale": "The values are more than 2 hours old: ferraglia did not answer lately, a change may take longer.",
     "ws_test": "Test site: changes are checked against the rules of ferraglia, never applied to a world.",
     "ws_now": "Now",
-    "ws_state": {"applied": "In the world", "waiting": "At the next start", "requested": "Sent",
+    "ws_state": {"applied": "In the world", "waiting": "At the next restart", "requested": "Saved",
                  "test": "Test site", "locked": "Locked", "own": "World's own"},
     "ws_state_hint": {
         "applied": "The world runs with this value.",
-        "waiting": "Kept in ferraglia: the world gets it at its next start with nobody on it.",
-        "requested": "Waiting for ferraglia (about 10 minutes).",
+        "waiting": "Saved: the world gets it at its next restart.",
+        "requested": "Saved: the world gets it at its next restart.",
         "test": "On the test site nothing reaches a world.",
         "locked": "The admin locked this setting: only the admin changes it.",
         "own": "Never changed from here: the world keeps the value it has.",
@@ -40,8 +41,35 @@ EN = {
     "ws_col_setting": "Setting",
     "ws_col_value": "Value",
     "ws_col_status": "Status",
-    "ws_status": {"pending": "Waiting for ferraglia", "committed": "Kept in ferraglia", "checked": "Checked (test)",
-                  "rejected": "Refused", "cancelled": "Withdrawn"},
+    "ws_status": {"pending": "Waiting", "applied": "In the world", "committed": "Kept in ferraglia",
+                  "checked": "Checked (test)", "rejected": "Refused", "cancelled": "Withdrawn"},
+    "ws_save_now": "Save and restart the world now",
+    "ws_save_next": "Save, apply at the next restart",
+    "ws_save_hint": "\"Restart now\" closes the world for a few minutes, also for whoever is playing in it. Only "
+                    "the settings you changed are saved.",
+    "ws_save_test": "Save",
+    "ws_world_h": "State of the world",
+    "ws_world_state": {"active": "Active", "waiting": "Waiting", "next": "Waiting for the next restart",
+                       "applying": "Applying", "failed": "Could not apply", "test": "Test site"},
+    "ws_world_hint": {
+        "active": "Every setting saved here is in the world.",
+        "waiting": "Some changes are saved but not in the world yet: they apply at its next restart.",
+        "next": "The changes apply as soon as the world goes to sleep (at once if it is asleep already).",
+        "applying": "The world is restarting to apply the new settings: it is back in a few minutes. Whoever tries "
+                    "to join meanwhile is told so.",
+        "failed": "The last restart did not work; the changes keep waiting.",
+        "test": "On the test site nothing reaches a world.",
+    },
+    "ws_world_since": "Since {when}.",
+    "ws_world_at": "Updated {when}.",
+    "ws_world_why": "Why: {why}",
+    "ws_restart_now": "Restart now",
+    "ws_restart_hint": "The world closes at once, gets the changes waiting and comes back in a few minutes.",
+    "ws_restarts": "Restarts",
+    "ws_restart_mode": {"now": "Now", "next": "At the next restart"},
+    "ws_restart_status": {"requested": "Sent", "waiting": "Waiting for the world to sleep", "applying": "Applying",
+                          "done": "Done", "failed": "Failed", "cancelled": "Replaced"},
+    "ws_col_mode": "Restart",
     "ws_commit": "commit {sha}",
     "ws_admin": "the admin",
     "ws_someone": "someone",
@@ -208,8 +236,13 @@ EN = {
     "ws_open": "Settings",
     "ws_open_of": "Settings of {world}",
     "ws_world_line": "Difficulty: {difficulty}",
-    "f_ws_sent": "Change sent: ferraglia takes it within about 10 minutes.",
-    "f_ws_same": "Nothing to change: the setting already has this value.",
+    "f_ws_saved_now": "Saved: the world restarts now to apply the changes, it is back in a few minutes.",
+    "f_ws_saved_next": "Saved: the changes apply at the next restart of the world.",
+    "f_ws_saved_test": "Saved (test site: nothing reaches a world).",
+    "f_ws_same": "Nothing changed: no setting has a new value.",
+    "f_ws_restart_sent": "Restart sent: the world closes now and comes back in a few minutes.",
+    "f_ws_restart_busy": "The world is already restarting.",
+    "f_ws_restart_nothing": "Nothing to apply: every saved setting is already in the world.",
     "f_ws_withdrawn": "Change withdrawn.",
     "f_ws_locked": "This setting is locked by the admin.",
     "f_ws_not_available": "The settings of this world are not available right now: try again later.",
@@ -230,10 +263,10 @@ EN = {
 
 IT = {
     "ws_h": "Impostazioni di {world}",
-    "ws_lead": "Sei tra i responsabili di questo mondo: puoi cambiare queste impostazioni. Da qui una modifica non "
-               "arriva al gioco: ferraglia (la configurazione del server) la controlla entro una decina di minuti, la "
-               "tiene, e il mondo la prende alla prossima accensione senza nessuno dentro. Nessuno viene mai buttato "
-               "fuori per un'impostazione.",
+    "ws_lead": "Sei tra i responsabili di questo mondo: puoi cambiare queste impostazioni. Cambia quello che vuoi, "
+               "poi salva una volta sola e scegli. \"Riavvia adesso\": il mondo si chiude subito (chi è dentro torna "
+               "in lobby con una breve spiegazione), prende le nuove impostazioni e torna su in pochi minuti. \"Al "
+               "prossimo riavvio\": nessuno viene buttato fuori, il mondo le prende la prossima volta che va a dormire.",
     "ws_owners": "Responsabili di questo mondo: {names}.",
     "ws_owners_none": "Questo mondo non ha responsabili: le impostazioni le cambia solo l'admin.",
     "ws_no_data": "Le impostazioni di questo mondo non sono ancora disponibili: ferraglia le scrive ogni 10 minuti. "
@@ -243,12 +276,12 @@ IT = {
     "ws_stale": "I valori hanno più di 2 ore: ferraglia non risponde da un po', una modifica può metterci di più.",
     "ws_test": "Sito di prova: le modifiche vengono controllate con le regole di ferraglia, mai applicate a un mondo.",
     "ws_now": "Ora",
-    "ws_state": {"applied": "Nel mondo", "waiting": "Alla prossima accensione", "requested": "Inviata",
+    "ws_state": {"applied": "Nel mondo", "waiting": "Al prossimo riavvio", "requested": "Salvata",
                  "test": "Sito di prova", "locked": "Bloccata", "own": "Del mondo"},
     "ws_state_hint": {
         "applied": "Il mondo gira con questo valore.",
-        "waiting": "Tenuta in ferraglia: il mondo la prende alla prossima accensione senza nessuno dentro.",
-        "requested": "In attesa di ferraglia (una decina di minuti).",
+        "waiting": "Salvata: il mondo la prende al prossimo riavvio.",
+        "requested": "Salvata: il mondo la prende al prossimo riavvio.",
         "test": "Sul sito di prova niente arriva a un mondo.",
         "locked": "L'admin ha bloccato questa impostazione: la cambia solo l'admin.",
         "own": "Mai cambiata da qui: il mondo tiene il valore che ha.",
@@ -267,8 +300,35 @@ IT = {
     "ws_col_setting": "Impostazione",
     "ws_col_value": "Valore",
     "ws_col_status": "Stato",
-    "ws_status": {"pending": "In attesa di ferraglia", "committed": "Tenuta in ferraglia",
+    "ws_status": {"pending": "In attesa", "applied": "Nel mondo", "committed": "Tenuta in ferraglia",
                   "checked": "Controllata (prova)", "rejected": "Rifiutata", "cancelled": "Ritirata"},
+    "ws_save_now": "Salva e riavvia il mondo adesso",
+    "ws_save_next": "Salva, applica al prossimo riavvio",
+    "ws_save_hint": "\"Riavvia adesso\" chiude il mondo per qualche minuto, anche per chi ci sta giocando. Vengono "
+                    "salvate solo le impostazioni che hai cambiato.",
+    "ws_save_test": "Salva",
+    "ws_world_h": "Stato del mondo",
+    "ws_world_state": {"active": "Attivo", "waiting": "In attesa", "next": "In attesa del prossimo riavvio",
+                       "applying": "In applicazione", "failed": "Non applicate", "test": "Sito di prova"},
+    "ws_world_hint": {
+        "active": "Tutte le impostazioni salvate qui sono nel mondo.",
+        "waiting": "Alcune modifiche sono salvate ma non ancora nel mondo: si applicano al prossimo riavvio.",
+        "next": "Le modifiche si applicano appena il mondo va a dormire (subito se dorme già).",
+        "applying": "Il mondo si sta riavviando per applicare le nuove impostazioni: torna su tra qualche minuto. Chi "
+                    "prova a entrare nel frattempo viene avvisato.",
+        "failed": "L'ultimo riavvio non è riuscito; le modifiche restano in attesa.",
+        "test": "Sul sito di prova niente arriva a un mondo.",
+    },
+    "ws_world_since": "Dalle {when}.",
+    "ws_world_at": "Aggiornato {when}.",
+    "ws_world_why": "Motivo: {why}",
+    "ws_restart_now": "Riavvia adesso",
+    "ws_restart_hint": "Il mondo si chiude subito, prende le modifiche in attesa e torna su in pochi minuti.",
+    "ws_restarts": "Riavvii",
+    "ws_restart_mode": {"now": "Adesso", "next": "Al prossimo riavvio"},
+    "ws_restart_status": {"requested": "Inviato", "waiting": "In attesa che il mondo dorma", "applying": "In corso",
+                          "done": "Fatto", "failed": "Non riuscito", "cancelled": "Sostituito"},
+    "ws_col_mode": "Riavvio",
     "ws_commit": "commit {sha}",
     "ws_admin": "l'admin",
     "ws_someone": "qualcuno",
@@ -441,8 +501,13 @@ IT = {
     "ws_open": "Impostazioni",
     "ws_open_of": "Impostazioni di {world}",
     "ws_world_line": "Difficoltà: {difficulty}",
-    "f_ws_sent": "Modifica inviata: ferraglia la prende entro una decina di minuti.",
-    "f_ws_same": "Niente da cambiare: l'impostazione ha già questo valore.",
+    "f_ws_saved_now": "Salvato: il mondo si riavvia adesso per applicare le modifiche, torna su tra qualche minuto.",
+    "f_ws_saved_next": "Salvato: le modifiche si applicano al prossimo riavvio del mondo.",
+    "f_ws_saved_test": "Salvato (sito di prova: niente arriva a un mondo).",
+    "f_ws_same": "Niente di cambiato: nessuna impostazione ha un valore nuovo.",
+    "f_ws_restart_sent": "Riavvio inviato: il mondo si chiude adesso e torna su tra qualche minuto.",
+    "f_ws_restart_busy": "Il mondo si sta già riavviando.",
+    "f_ws_restart_nothing": "Niente da applicare: tutte le impostazioni salvate sono già nel mondo.",
     "f_ws_withdrawn": "Modifica ritirata.",
     "f_ws_locked": "Questa impostazione è bloccata dall'admin.",
     "f_ws_not_available": "Le impostazioni di questo mondo ora non sono disponibili: riprova più tardi.",
