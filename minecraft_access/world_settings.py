@@ -320,7 +320,7 @@ def world_settings(world):
                            label=lambda v: values.get(key(v), key(v)), admin=is_admin())
 
 
-def request_restart(cur, world, mode, person_id):
+def request_restart(cur, world, mode, person_id, **event):
     """A restart of the world for its settings: the older ones not started yet are cancelled (one being applied
     finishes by itself), then the command for minecraft-gate. Returns the restart's id."""
     cur.execute("""UPDATE world_restarts SET status = 'cancelled', finished_at = now()
@@ -330,7 +330,8 @@ def request_restart(cur, world, mode, person_id):
     rid = cur.fetchone()["id"]
     cid = service.enqueue(cur, "settings_restart", {"world": world, "mode": mode, "restart": rid}, person_id)
     cur.execute("UPDATE world_restarts SET command_id = %s WHERE id = %s", (cid, rid))
-    db.event(cur, "world_restart_requested", person_id, None, world=world, mode=mode, restart=rid, command=cid)
+    db.event(cur, "world_restart_requested", person_id, None, world=world, mode=mode, restart=rid, command=cid,
+             **event)
     return rid
 
 
@@ -423,23 +424,28 @@ def world_settings_restart(world):
         abort(404)
     limit("world_restart", 10, 600)
     back = redirect(url_for("web.world_settings", world=world))
+    refused = restart_now(world, g.user["id"])[1]
+    flash(refused or "f_ws_restart_sent")
+    return back
+
+
+def restart_now(world, person_id, **event):
+    """A restart now to apply the settings saved and not yet in the world (the Settings page and the API, api.py).
+    Returns (restart id, None), or (None, the text key of why not: f_ws_not_available, f_ws_restart_busy,
+    f_ws_restart_nothing)."""
     expire_restarts(world)
     d = data()
     rows = rows_for(d, world) if d else None
     if not rows or d.get("game") is not True:
-        flash("f_ws_not_available")
-        return back
+        return None, "f_ws_not_available"
     state = world_state(d, world, rows)
     if state["state"] == "applying":
-        flash("f_ws_restart_busy")
-        return back
+        return None, "f_ws_restart_busy"
     if not state["can_restart"]:
-        flash("f_ws_restart_nothing")
-        return back
+        return None, "f_ws_restart_nothing"
     with db.tx() as cur:
-        request_restart(cur, world, "now", g.user["id"])
-    flash("f_ws_restart_sent")
-    return back
+        rid = request_restart(cur, world, "now", person_id, **event)
+    return rid, None
 
 
 @web_bp.post("/worlds/<world>/settings/changes/<int:cid>/cancel")

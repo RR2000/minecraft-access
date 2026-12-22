@@ -40,6 +40,11 @@ def load(env=None):
         "OIDC_CLIENT_SECRET": e.get("MC_OIDC_CLIENT_SECRET", ""),
         "OIDC_SIGNUP_ORG_ID": e.get("MC_OIDC_SIGNUP_ORG_ID", ""),
         "OIDC_ALLOW_HTTP": e.get("MC_OIDC_ALLOW_HTTP", "") == "1",
+        # API access with Zitadel tokens (api_token.py): the API application of the app (client id, secret, project
+        # id), written by ferraglia's deploy from the file of its auth config. Empty = off, a bearer token gets 401.
+        "API_CLIENT_ID": e.get("MC_API_CLIENT_ID", ""),
+        "API_CLIENT_SECRET": e.get("MC_API_CLIENT_SECRET", ""),
+        "API_PROJECT_ID": e.get("MC_API_PROJECT_ID", ""),
         "ADMIN_EMAILS": [x.lower() for x in _list(e.get("MC_ADMIN_EMAILS", "raoul@raoulrondinella.dev"))],
         # names of the people follow Zitadel: a read-only machine user (token) reads the profiles of the known subjects
         # (README, "Names follow the login"); empty token = only at each person's sign-in

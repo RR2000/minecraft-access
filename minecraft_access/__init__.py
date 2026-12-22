@@ -10,7 +10,7 @@ from markupsafe import Markup, escape
 from werkzeug.exceptions import HTTPException
 
 from . import config as config_mod
-from . import db, notify
+from . import api_token, db, notify
 from .security import LANG_COOKIE, csrf_token, load_user, security_headers
 from .texts import TEXTS
 
@@ -36,11 +36,12 @@ def create_app(cfg=None):
                       SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", TESTING=cfg["TESTING"])
     db.init(cfg)
 
-    from . import admin, cli, console, plugin_api, versions, views  # noqa: F401 - console, versions add routes
+    from . import admin, api, cli, console, plugin_api, versions, views  # noqa: F401 - console, versions add routes
     from . import world_settings        # adds routes to both blueprints, before they are registered
     app.register_blueprint(views.bp)
     app.register_blueprint(admin.bp)
     app.register_blueprint(plugin_api.bp)
+    app.register_blueprint(api.bp)      # /api/v1 with Zitadel tokens (README, "API")
     cli.register(app)
     world_settings.register(app)
 
@@ -48,10 +49,15 @@ def create_app(cfg=None):
     def before():
         g.lang = pick_lang()
         g.t = TEXTS[g.lang]
-        if request.blueprint != "plugin" and request.endpoint not in ("static", "web.health", "web.status_json"):
+        if request.blueprint in ("web", "admin") and api_token.bearer(request.headers.get("Authorization")):
+            # a Zitadel token is for /api/v1 only: the pages stay for a signed-in person (docs/api-access.md)
+            g.user = None
+            return {"error": "API_SESSION_ONLY"}, 403
+        if request.blueprint not in ("plugin", "api") and request.endpoint not in ("static", "web.health",
+                                                                                   "web.status_json"):
             load_user()
         else:
-            g.user = None
+            g.user = None               # the plugin has its key; /api/v1 finds its person itself (api.py)
 
     app.after_request(security_headers)
 
@@ -89,7 +95,7 @@ def create_app(cfg=None):
 
     @app.errorhandler(HTTPException)
     def http_error(e):
-        if request.blueprint == "plugin" or request.path.endswith(".json"):
+        if request.blueprint in ("plugin", "api") or request.path.startswith("/api/") or request.path.endswith(".json"):
             return {"error": e.code}, e.code
         if not hasattr(g, "t"):
             g.lang, g.t, g.user = "en", TEXTS["en"], None
@@ -100,7 +106,7 @@ def create_app(cfg=None):
         log.exception("error on %s %s", request.method, request.endpoint)
         if not hasattr(g, "t"):
             g.lang, g.t, g.user = "en", TEXTS["en"], None
-        if request.blueprint == "plugin":
+        if request.blueprint in ("plugin", "api"):
             return {"error": 500}, 500
         return render_template("error.html", code=500), 500
 

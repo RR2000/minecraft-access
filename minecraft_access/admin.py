@@ -296,15 +296,28 @@ def worlds():
                            people=people)
 
 
+WORLD_ACTIONS = ("wake", "sleep", "backup")
+
+
+def queue_world_action(world, action, person_id, **event):
+    """Wake, put to sleep or back up a world through the command queue (the panel's buttons and the API, api.py).
+    Returns the command id; ValueError for an unknown world or action."""
+    from .views import WORLDS
+    if action not in WORLD_ACTIONS or world not in {w["name"] for w in WORLDS}:
+        raise ValueError(action)
+    with db.tx() as cur:
+        cid = service.enqueue(cur, action, {"world": world}, person_id)
+        db.event(cur, "world_" + action, person_id, None, world=world, **event)
+    return cid
+
+
 @bp.post("/worlds/<world>/<action>")
 @role_required(*ADMIN)
 def world_action(world, action):
-    from .views import WORLDS
-    if action not in ("wake", "sleep", "backup") or world not in {w["name"] for w in WORLDS}:
+    try:
+        queue_world_action(world, action, g.user["id"])
+    except ValueError:
         abort(400)
-    with db.tx() as cur:
-        service.enqueue(cur, action, {"world": world}, g.user["id"])
-        db.event(cur, "world_" + action, g.user["id"], None, world=world)
     note("f_world_cmd", world=world, action=g.t["a_" + action])
     return redirect(url_for("admin.worlds"))
 
